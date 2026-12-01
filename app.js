@@ -511,21 +511,24 @@
     var crear = el('button', { 'class': 'btn borde', type: 'button', texto: 'Crear mi acceso' });
     var nota = el('p', { 'class': 'nota', role: 'status' });
     function listo(v) { entrar.disabled = crear.disabled = !v; }
-    function mal(e) { listo(true); nota.textContent = e.message; }
+    function decir(m) { nota.textContent = m; nota.scrollIntoView({ block: 'center' }); }
+    function mal(e) { listo(true); decir(e.message); }
     var aviso_ = el('p', { 'class': 'nota', texto: 'El propietario ve quién entra, desde qué aparato y qué consulta.' });
-    var form = el('form', { 'class': 'acceso' }, [correo, clave, entrar, crear, nota, aviso_]);
+    var guia_ = el('p', { 'class': 'nota fija', texto: 'Primera vez: escriba su correo, invente una contraseña de 10 caracteres o más y pulse «Crear mi acceso».' });
+    var form = el('form', { 'class': 'acceso' }, [guia_, correo, clave, nota, entrar, crear, aviso_]);
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       listo(false); nota.textContent = 'Entrando…';
       servidor.entrar(correo.value.trim(), clave.value).then(arrancar, mal);
     });
     crear.addEventListener('click', function () {
-      if (!correo.value.trim() || clave.value.length < 10) { nota.textContent = 'Ponga su correo y una contraseña de 10 caracteres o más.'; return; }
-      listo(false); nota.textContent = 'Creando…';
+      if (!correo.value.trim()) { decir('Falta su correo.'); return; }
+      if (clave.value.length < 10) { decir('La contraseña tiene ' + clave.value.length + ' caracteres: necesita 10 o más.'); return; }
+      listo(false); decir('Creando…');
       servidor.crear(correo.value.trim(), clave.value).then(function (dentro) {
         if (dentro) return arrancar();
         listo(true);
-        nota.textContent = 'Le hemos enviado un correo. Pulse el enlace (puede abrir una página en blanco o con error: es normal), vuelva aquí y pulse Entrar.';
+        decir('Le hemos enviado un correo. Pulse el enlace (puede abrir una página en blanco o con error: es normal), vuelva aquí y pulse Entrar.');
       }, mal);
     });
     app.appendChild(el('section', { 'class': 'portada alta' }, [titulo(), form]));

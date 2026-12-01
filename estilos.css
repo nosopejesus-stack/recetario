@@ -462,3 +462,6 @@ h1,h2,h3,h4,.tarjeta .nombre,.cabecera h1,.servicio h1,main>h2,.formulario>h2,.f
 .acceso .btn.claro:hover{background:#fff7e0;color:#1b2742}
 .acceso .btn.borde{color:#f6eed9}
 .acceso .nota{color:#f6eed9}
+.acceso .nota:empty{display:none}
+.acceso .nota{min-height:0}
+.acceso .nota.fija{margin:0 0 4px;font-size:15px}

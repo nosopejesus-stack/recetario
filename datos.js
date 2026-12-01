@@ -31,6 +31,7 @@
     if (/Email not confirmed/i.test(m)) return 'Falta confirmar el correo: pulse el enlace que le ha llegado.';
     if (/already registered/i.test(m)) return 'Ese acceso ya existe: pulse Entrar.';
     if (/rate limit|too many|security purposes/i.test(m)) return 'Demasiados intentos. Espere unos minutos.';
+    if (/not authorized|error sending/i.test(m)) return 'No se ha podido enviar el correo de confirmación a esa dirección.';
     if (/Password should/i.test(m)) return 'La contraseña es demasiado débil.';
     return m;
   }
