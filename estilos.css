@@ -454,3 +454,11 @@ h1,h2,h3,h4,.tarjeta .nombre,.cabecera h1,.servicio h1,main>h2,.formulario>h2,.f
 .porques .nuncas{list-style:none;padding:0 0 18px}
 .porques .nuncas li{position:relative;padding:5px 0 5px 22px}
 .porques .nuncas li::before{content:"✕";position:absolute;left:0;color:#8a2a1f;font-weight:800}
+/* acceso: lo escrito y el boton Entrar se leen sobre el azul */
+.acceso input{color:#1b2742;-webkit-text-fill-color:#1b2742;caret-color:#1b2742}
+.acceso input::placeholder{color:#5a6788;-webkit-text-fill-color:#5a6788}
+.acceso input:-webkit-autofill{-webkit-box-shadow:inset 0 0 0 100px #fffaee;-webkit-text-fill-color:#1b2742}
+.acceso .btn.claro{background:#f6eed9;color:#1b2742}
+.acceso .btn.claro:hover{background:#fff7e0;color:#1b2742}
+.acceso .btn.borde{color:#f6eed9}
+.acceso .nota{color:#f6eed9}
