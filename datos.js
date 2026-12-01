@@ -1,0 +1,282 @@
+/* Acceso a la base privada (Supabase). Sin librerías externas.
+   La clave publicable puede ir en el código: sin una sesión autorizada, la base no devuelve nada. */
+(function (global) {
+  'use strict';
+  var URL_BASE = 'https://dlpiklzfmjrhnwcrcgho.supabase.co';
+  var CLAVE = 'sb_publishable_y4i0vMzlxlSkXG1wF2fzVg_6jYCR3fB';
+  var LLAVE = 'summum.sesion';
+  var CAMPOS = ['nombre', 'tipo', 'estado', 'coleccion', 'resumen', 'tecnica', 'ingredientes', 'pasos', 'vaso', 'hielo',
+    'garnish', 'alergenos', 'botella', 'pasos_botella', 'datos', 'notas'];
+  var rutas = {}, ultimaHuella = '', renovando = null;
+
+  function sesion() {
+    try { return JSON.parse(global.localStorage.getItem(LLAVE)); } catch (e) { return null; }
+  }
+  function guardarSesion(s) {
+    if (!s) { global.localStorage.removeItem(LLAVE); return; }
+    global.localStorage.setItem(LLAVE, JSON.stringify({
+      access_token: s.access_token, refresh_token: s.refresh_token,
+      caduca: Date.now() + (s.expires_in || 3600) * 1000, email: (s.user && s.user.email) || ''
+    }));
+  }
+
+  function error(mensaje, codigo) {
+    var e = new Error(mensaje);
+    e.codigo = codigo;
+    return e;
+  }
+
+  function traducir(m) {
+    if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+    if (/Email not confirmed/i.test(m)) return 'Falta confirmar el correo: pulse el enlace que le ha llegado.';
+    if (/already registered/i.test(m)) return 'Ese acceso ya existe: pulse Entrar.';
+    if (/rate limit|too many|security purposes/i.test(m)) return 'Demasiados intentos. Espere unos minutos.';
+    if (/Password should/i.test(m)) return 'La contraseña es demasiado débil.';
+    return m;
+  }
+
+  async function pedir(ruta, opciones) {
+    var r;
+    try { r = await global.fetch(URL_BASE + ruta, opciones); } catch (e) { throw error('Sin conexión a internet.', 'red'); }
+    var texto = await r.text();
+    var datos = null;
+    try { datos = texto ? JSON.parse(texto) : null; } catch (e) { datos = null; }
+    if (!r.ok) {
+      var m = (datos && (datos.msg || datos.error_description || datos.message || datos.error)) || ('Error ' + r.status);
+      throw error(traducir(String(m)), r.status);
+    }
+    return datos;
+  }
+
+  function autenticar(ruta, cuerpo, token) {
+    var cabeceras = { apikey: CLAVE, 'Content-Type': 'application/json' };
+    if (token) cabeceras.Authorization = 'Bearer ' + token;
+    return pedir('/auth/v1' + ruta, { method: 'POST', headers: cabeceras, body: JSON.stringify(cuerpo || {}) });
+  }
+
+  async function token() {
+    var s = sesion();
+    if (!s) throw error('Entre de nuevo.', 'sesion');
+    if (s.caduca - Date.now() > 60000) return s.access_token;
+    if (!renovando) {
+      renovando = autenticar('/token?grant_type=refresh_token', { refresh_token: s.refresh_token })
+        .then(function (n) { guardarSesion(n); return n.access_token; }, function (e) {
+          if (e.codigo === 'red') throw e;
+          guardarSesion(null);
+          throw error('La sesión ha caducado. Entre de nuevo.', 'sesion');
+        })
+        .finally(function () { renovando = null; });
+    }
+    return renovando;
+  }
+
+  async function api(ruta, opciones) {
+    var o = opciones || {};
+    var cabeceras = Object.assign({ apikey: CLAVE, Authorization: 'Bearer ' + await token() }, o.headers || {});
+    return pedir(ruta, { method: o.method || 'GET', headers: cabeceras, body: o.body });
+  }
+
+  async function tabla(nombre, orden) {
+    var filas = [], desde = 0;
+    for (;;) {
+      var trozo = await api('/rest/v1/' + nombre + '?select=*&order=' + orden + '&limit=500&offset=' + desde);
+      filas = filas.concat(trozo);
+      if (trozo.length < 500) return filas;
+      desde += 500;
+    }
+  }
+
+  async function todas() {
+    var filas = await tabla('recetas', 'creado.asc,id.asc');
+    filas.forEach(function (f) { rutas[f.id] = f.foto; });
+    return filas;
+  }
+
+  async function estado() {
+    // Una cuenta que no esté autorizada recibe cero filas: se avisa en vez de enseñar un libro vacío.
+    var rol = await rpc('mi_rol');
+    var partes = await Promise.all([todas(), rol === 'propietario' ? tabla('ingredientes', 'nombre.asc,id.asc') : rpc('insumos_equipo'), tabla('vinculos', 'clave.asc'), tabla('lotes', 'id.asc'),
+      tabla('guia', 'nombre.asc,id.asc'), tabla('ofertas', 'creado.asc,id.asc'), tabla('higiene', 'momento.desc,id.desc')]);
+    var registros = partes[0];
+    var huella = JSON.stringify([registros.map(function (r) { return [r.id, r.actualizado, r.foto]; }),
+      partes[1].map(function (i) { return [i.id, i.actualizado]; }), partes[2], partes[3].length,
+      partes[4].map(function (g) { return [g.id, g.actualizado]; }), partes[5].length]);
+    var cambios = ultimaHuella && huella !== ultimaHuella ? 1 : 0;
+    ultimaHuella = huella;
+    return { registros: registros, ingredientes: partes[1], vinculos: partes[2], lotes: partes[3], guia: partes[4], ofertas: partes[5], higiene: partes[6], ajustes: { email: (sesion() || {}).email || '', rol: rol || '' }, cambios: cambios, pendientes: 0, aviso: '' };
+  }
+
+  function limpiar(e) {
+    var r = {};
+    CAMPOS.forEach(function (c) { r[c] = String(e[c] == null ? '' : e[c]).replace(/\r\n?/g, '\n').trim(); });
+    if (!r.nombre) throw error('Falta el nombre.');
+    var rinde = String(e.rinde == null ? '' : e.rinde).trim().replace(',', '.');
+    if (rinde && !(Number(rinde) > 0)) throw error('«Rinde» tiene que ser un número mayor que cero.');
+    r.rinde = rinde ? Number(rinde) : null;
+    r.rinde_unidad = e.rinde_unidad || '';
+    if (r.rinde && !r.rinde_unidad) throw error('Elija la unidad del rinde.');
+    r.origen = e.origen || '';
+    r.autor = String(e.autor || '').trim();
+    r.enlace = String(e.enlace || '').trim();
+    if (r.enlace && !/^https?:\/\//.test(r.enlace)) throw error('El enlace tiene que empezar por https://');
+    ['trabajo_min', 'espera_min'].forEach(function (c) {
+      var t = String(e[c] == null ? '' : e[c]).trim();
+      if (t && !/^\d+$/.test(t)) throw error('Los tiempos van en minutos enteros.');
+      r[c] = t ? Number(t) : null;
+    });
+    r.equipo = Array.isArray(e.equipo) ? e.equipo : [];
+    r.secreta = e.secreta === true || e.secreta === 'Sí';
+    return r;
+  }
+
+  var JSON_DEVUELVE = { 'Content-Type': 'application/json', Prefer: 'return=representation' };
+
+  async function guardar(entrada, base) {
+    var cuerpo = limpiar(entrada), filas, conflicto = false;
+    if (entrada.id) {
+      var ruta = '/rest/v1/recetas?id=eq.' + encodeURIComponent(entrada.id);
+      var actual = await api(ruta + '&select=actualizado');
+      if (!actual.length) throw error('Esa ficha ya no existe.');
+      conflicto = !!base && actual[0].actualizado !== base;
+      filas = await api(ruta, { method: 'PATCH', headers: JSON_DEVUELVE, body: JSON.stringify(cuerpo) });
+    } else {
+      filas = await api('/rest/v1/recetas', { method: 'POST', headers: JSON_DEVUELVE, body: JSON.stringify(cuerpo) });
+    }
+    if (!filas || !filas.length) throw error('No se ha guardado: su cuenta no tiene permiso.');
+    rutas[filas[0].id] = filas[0].foto;
+    return { registro: filas[0], conflicto: conflicto, aviso: '' };
+  }
+
+  async function subirFoto(id, dataUrl) {
+    var imagen = await (await global.fetch(dataUrl)).blob();
+    var camino = id + '/' + Date.now() + '.jpg';
+    await api('/storage/v1/object/fotos/' + camino, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: imagen });
+    var filas = await api('/rest/v1/recetas?id=eq.' + encodeURIComponent(id),
+      { method: 'PATCH', headers: JSON_DEVUELVE, body: JSON.stringify({ foto: camino }) });
+    rutas[id] = camino;
+    return filas[0];
+  }
+
+  async function foto(id) {
+    if (!rutas[id]) return '';
+    var r = await global.fetch(URL_BASE + '/storage/v1/object/authenticated/fotos/' + rutas[id],
+      { headers: { apikey: CLAVE, Authorization: 'Bearer ' + await token() } });
+    if (!r.ok) throw error('No se pudo cargar la foto.');
+    return global.URL.createObjectURL(await r.blob());
+  }
+
+  async function guardarInsumo(d) {
+    var cuerpo = Object.assign({}, d);
+    delete cuerpo.id;
+    cuerpo.actualizado = new Date().toISOString();
+    var filas = await api(d.id ? '/rest/v1/ingredientes?id=eq.' + encodeURIComponent(d.id) : '/rest/v1/ingredientes',
+      { method: d.id ? 'PATCH' : 'POST', headers: JSON_DEVUELVE, body: JSON.stringify(cuerpo) })
+      .catch(function (e) { throw e.codigo === 409 ? error('Ya hay un insumo con ese nombre.') : e; });
+    if (!filas || !filas.length) throw error('No se ha guardado: su cuenta no tiene permiso.');
+    return filas[0];
+  }
+
+  async function guardarFila(tablaNombre, d, repetido) {
+    var cuerpo = Object.assign({}, d);
+    delete cuerpo.id;
+    cuerpo.actualizado = new Date().toISOString();
+    var filas = await api('/rest/v1/' + tablaNombre + (d.id ? '?id=eq.' + encodeURIComponent(d.id) : ''),
+      { method: d.id ? 'PATCH' : 'POST', headers: JSON_DEVUELVE, body: JSON.stringify(cuerpo) })
+      .catch(function (e) { throw e.codigo === 409 ? error(repetido) : e; });
+    if (!filas || !filas.length) throw error('No se ha guardado: su cuenta no tiene permiso.');
+    return filas[0];
+  }
+
+  async function guardarOferta(d, archivo) {
+    var cuerpo = Object.assign({}, d);
+    if (archivo) {
+      var limpio = archivo.name.normalize('NFD').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80);
+      var camino = Date.now() + '/' + limpio;
+      await api('/storage/v1/object/documentos/' + camino, { method: 'POST', headers: { 'Content-Type': archivo.type || 'application/octet-stream' }, body: archivo });
+      cuerpo.archivo = camino;
+      cuerpo.nombre_archivo = archivo.name.slice(0, 150);
+    }
+    return api('/rest/v1/ofertas', { method: 'POST', headers: JSON_DEVUELVE, body: JSON.stringify(cuerpo) });
+  }
+
+  async function abrirDocumento(camino) {
+    var r = await global.fetch(URL_BASE + '/storage/v1/object/authenticated/documentos/' + camino,
+      { headers: { apikey: CLAVE, Authorization: 'Bearer ' + await token() } });
+    if (!r.ok) throw error('No se pudo abrir el archivo.');
+    return global.URL.createObjectURL(await r.blob());
+  }
+
+  function rpc(nombre, cuerpo) {
+    return api('/rest/v1/rpc/' + nombre, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo || {}) });
+  }
+
+  global.servidor = {
+    miembros: function () { return rpc('miembros_listar'); },
+    ponerMiembro: function (correo) { return rpc('miembro_poner', { correo: correo }); },
+    quitarMiembro: function (correo) { return rpc('miembro_quitar', { correo: correo }); },
+    crearEnlace: async function (receta, dias, contrasena) {
+      var t = await rpc('enlace_crear', { receta: receta, dias: dias, contrasena: contrasena });
+      return global.location.origin + global.location.pathname + '#ver=' + t;
+    },
+    enlaces: function (receta) {
+      return api('/rest/v1/enlaces?select=id,caduca,visitas,revocado&order=creado.desc&receta_id=eq.' + encodeURIComponent(receta));
+    },
+    anularEnlace: function (id) {
+      return api('/rest/v1/enlaces?id=eq.' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{"revocado":true}' });
+    },
+    // Sin sesión: quien recibe un enlace no tiene cuenta.
+    verCompartida: function (t, contrasena) {
+      return pedir('/rest/v1/rpc/ver_compartida', { method: 'POST', headers: { apikey: CLAVE, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: t, contrasena: contrasena }) });
+    },
+    notionEstado: function () { return rpc('notion_estado'); },
+    notion: function (accion, t) {
+      return api('/functions/v1/notion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: accion, token: t }) });
+    },
+    guardarGuia: function (d) { return guardarFila('guia', d, 'Ya hay una entrada con ese nombre.'); },
+    guardarOferta: guardarOferta,
+    abrirDocumento: abrirDocumento,
+    guardarInsumo: guardarInsumo,
+    vincular: function (clave, destino) {
+      return api('/rest/v1/vinculos', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+        body: JSON.stringify(Object.assign({ clave: clave }, destino)) });
+    },
+    apuntarHigiene: function (fila) {
+      return api('/rest/v1/higiene', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fila) });
+    },
+    apuntarLote: function (lote) {
+      return api('/rest/v1/lotes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(lote) });
+    },
+    arrancar: estado,
+    sincronizar: estado,
+    guardar: guardar,
+    subirFoto: subirFoto,
+    foto: foto,
+    exportar: async function () {
+      return { fecha: new Date().toISOString(), recetas: await todas(), ingredientes: await tabla('ingredientes', 'nombre.asc'),
+        vinculos: await tabla('vinculos', 'clave.asc'), lotes: await tabla('lotes', 'id.asc'),
+        guia: await tabla('guia', 'nombre.asc'), ofertas: await tabla('ofertas', 'creado.asc'), higiene: await tabla('higiene', 'momento.asc') };
+    },
+    haySesion: function () { return !!sesion(); },
+    apuntarAcceso: function (accion, detalle) {
+      return api('/rest/v1/accesos', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accion: accion, detalle: String(detalle || '').slice(0, 300) }) });
+    },
+    accesos: function () { return api('/rest/v1/accesos?select=*&order=momento.desc&limit=200'); },
+    entrar: async function (email, clave) {
+      guardarSesion(await autenticar('/token?grant_type=password', { email: email, password: clave }));
+    },
+    crear: async function (email, clave) {
+      var r = await autenticar('/signup', { email: email, password: clave });
+      if (r && r.access_token) { guardarSesion(r); return true; }
+      return false;
+    },
+    salir: async function () {
+      var s = sesion();
+      guardarSesion(null);
+      ultimaHuella = '';
+      rutas = {};
+      if (s) await autenticar('/logout?scope=local', {}, s.access_token).catch(function () {});
+    }
+  };
+})(window);
