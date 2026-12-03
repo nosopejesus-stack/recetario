@@ -55,6 +55,9 @@
   regla('p', 'sin hervir|no hervir', 'Sin hervir',
     'Si hierve, se evapora agua: el dulzor sube y cada tanda te sale distinta. Además se van los aromas frescos y el azúcar empieza a oscurecer.',
     ['Subir el fuego para acabar antes.', 'Dejar el cazo sin vigilar.']);
+  regla('p', 'infundir 30 minutos', 'Infusión corta a temperatura ambiente',
+    'En media hora el vino y el licor cogen color y aroma sin llegar a extraer amargor. Se cuela en cuanto está en su punto y se guarda en frío, porque el fino se oxida deprisa una vez abierto.',
+    ['Dejarlo infundiendo «para que sepa más» sin probar.', 'Guardarlo a temperatura ambiente.'], 'produccion');
   regla('p', 'tostar|tatemar|tatemado', 'Tostar o tatemar',
     'El calor seco libera los aceites y activa la reacción de Maillard y la caramelización: aparecen sabores que en crudo no existen.',
     ['Tostar a fuego fuerte: se quema por fuera y amarga todo.', 'Poner especias ya molidas en la sartén: se queman en segundos.']);

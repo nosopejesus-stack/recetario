@@ -21,6 +21,9 @@
     ['orgeat', 0, 62, 0, 'frutos secos'], ['falernum', 11, 60, 0, 'especiado'], ['demerara \\(', 0, 61.5, 0, 'caramelo'],
     ['sirope (de azucar|simple|t\\.?p\\.?t|de maiz|de miso|de pandan|de zapallo|de pimiento|de frambuesa|de maracuya|de coco|de litchi)|^t\\.?p\\.?t', 0, 61.5, 0, ''],
     ['crema de coco', 0, 45, 0, 'cremoso'],
+    // Preparaciones con base propia: antes que los generales
+    ['mezcla de albaricoque y fino', 16.8, 6, 0.4, 'frutal'], ['bourbon lavado', 30, 8, 0, 'caramelo cremoso'],
+    ['tintura de cebada', 40, 0, 0, 'tostado'], ['eau.de.vie', 40, 0, 0, 'frutal'],['sirope de amarena', 0, 61.5, 0, 'frutal'],
     // Licores
     ['triple sec|cointreau', 40, 25, 0, 'cítrico'], ['curacao', 30, 28, 0, 'cítrico'], ['grand marnier', 40, 24, 0, 'cítrico'],
     ['marrasquino|maraschino', 32, 35, 0, 'frutal'], ['amaretto', 28, 28, 0, 'frutos secos'], ['benedictine', 40, 32, 0, 'herbal miel'],
