@@ -194,7 +194,7 @@
     }));
   }
 
-  // La marca es el boceto del duende con su libro, sin nombre.
+  // La marca es el gnomo con su libro, sin nombre.
   function titulo() {
     return el('h1', { 'class': 'logo-titulo' }, [el('img', { src: 'fotos/gnomo-libro.jpg', alt: 'Recetario', 'class': 'gnomo-acceso' })]);
   }
