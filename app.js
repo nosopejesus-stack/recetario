@@ -207,6 +207,7 @@
     var m = /^(Aterciopelados|Fluidos|Clarificados)/.exec(r.resumen || '');
     return m ? m[1] : 'Otros';
   }
+  function esPrebatch(r) { return /^(prebatch|premix|base )|prebatch/i.test(r.nombre) || /· prebatch/i.test(r.resumen || ''); }
   function numeroCarta(r) { return (/Número en carta: *(\d+)/.exec(r.datos || '') || [])[1]; }
 
   function contenido(zona, seccion) {
@@ -219,6 +220,7 @@
     var vivas = base.filter(function (r) { return q || r.estado !== 'Archivada'; });
     var porFamilia = !q && seccion[0] === 'Cóctel' && vivas.some(propio);
     var opciones = [['', porFamilia ? 'Todos' : 'Todas']];
+    if (!q && seccion[0] === 'Producción' && vivas.some(esPrebatch)) opciones.push(['p:', 'Prebatch']);
     if (porFamilia) {
       ['Aterciopelados', 'Fluidos', 'Clarificados', 'Otros'].forEach(function (f) {
         if (vivas.some(function (r) { return propio(r) && familia(r) === f; })) opciones.push(['f:' + f, f]);
@@ -233,6 +235,7 @@
     if (!opciones.some(function (o) { return o[0] === filtro; })) filtro = '';
 
     var visibles = vivas.filter(function (r) {
+      if (filtro === 'p:') return esPrebatch(r);
       if (filtro.slice(0, 2) === 'c:') return r.coleccion === filtro.slice(2);
       if (porFamilia) return propio(r) && (!filtro || familia(r) === filtro.slice(2));
       return true;
@@ -287,6 +290,50 @@
       bloque('Montaje con prebatch', pasos(p.pasos.join('\n')))];
   }
 
+  // Todo lo que hay que producir para un cóctel: lo que nombra su receta, lo que eso pide a su vez
+  // y lo apuntado a su número o a su nombre.
+  function produccionesDe(r) {
+    var ctx = window.calculo.contexto(herramientas.datos()), salen = [], vistas = {};
+    function meter(p) {
+      if (p && p.tipo === 'Producción' && p.estado !== 'Archivada' && !vistas[p.id]) { vistas[p.id] = true; salen.push(p); }
+    }
+    function pide(x) {
+      lineas(x.ingredientes).forEach(function (l) {
+        var linea = window.calculo.parsearLinea(l);
+        if (!linea || linea.encabezado) return;
+        var ref = window.calculo.resolver(linea.nombre, ctx);
+        if (ref && ref.receta) meter(buscar(ref.receta));
+      });
+    }
+    pide(r);
+    var numero = numeroCarta(r), nombre = window.calculo.normal(r.nombre);
+    registros.filter(function (p) { return p.coleccion === r.coleccion; }).forEach(function (p) {
+      var de = window.calculo.normal(p.resumen);
+      var porNumero = numero && Number((/^(\d{1,2}) /.exec(de) || [])[1]) === Number(numero);
+      if (porNumero || de === nombre || de.indexOf(nombre + ' · ') === 0 || (' ' + de).slice(-nombre.length - 9) === ' para el ' + nombre) meter(p);
+    });
+    for (var i = 0; i < salen.length; i++) pide(salen[i]);
+    return salen;
+  }
+
+  function bloqueProducciones(r) {
+    var todas = produccionesDe(r);
+    if (!todas.length) return null;
+    return bloque('Prebatch y producciones', el('div', {}, todas.map(function (p) {
+      return el('article', { 'class': 'produccion' }, [
+        el('h4', { texto: p.nombre }),
+        Number(p.rinde) > 0 ? el('p', { 'class': 'serie', texto: 'Sale ' + String(p.rinde).replace('.', ',') + ' ' + (p.rinde_unidad || '') }) : null,
+        ingredientes(p.ingredientes),
+        p.pasos ? pasos(p.pasos) : null,
+        p.alergenos ? el('p', { 'class': 'ayuda', texto: 'Alérgenos: ' + p.alergenos }) : null,
+        p.notas ? el('p', { 'class': 'ayuda', texto: p.notas }) : null,
+        el('button', { 'class': 'btn borde mini', type: 'button', texto: 'Abrir su ficha', onclick: function () {
+          ir({ p: 'ficha', tipo: p.tipo, id: p.id });
+        } })
+      ]);
+    })));
+  }
+
   function ficha(r) {
     apuntar('ficha', r.nombre);
     var archivo = el('input', { type: 'file', accept: 'image/*', hidden: '' });
@@ -324,6 +371,8 @@
     if (servicio.length) izq.appendChild(bloque('Servicio', el('div', { 'class': 'chapas' }, servicio.map(function (p) {
       return el('div', { 'class': p[0] === 'Alérgenos' ? 'chapa alergia' : 'chapa' }, [el('small', { 'class': 'serie', texto: p[0] }), el('span', { texto: p[1] })]);
     }))));
+    var producir = r.tipo === 'Cóctel' || r.tipo === 'Propuesta' ? bloqueProducciones(r) : null;
+    if (producir) izq.appendChild(producir);
     var razones = window.porque.explicar(r);
     if (razones.length) der.appendChild(bloque('Por qué se hace así', el('div', { 'class': 'porques' }, razones.map(function (x) {
       return el('details', {}, [el('summary', { texto: x.titulo }), el('p', { 'class': 'texto', texto: x.texto }),

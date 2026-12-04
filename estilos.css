@@ -617,3 +617,7 @@ header nav button[aria-current="true"]{color:var(--rojo)}
 .ficha{padding-bottom:0}
 .ficha .grande{position:sticky;bottom:max(14px,env(safe-area-inset-bottom));z-index:3}
 .ficha .bloque>h3{border-bottom:0}
+.produccion{margin-top:14px;padding:14px;border:2.5px solid var(--tinta);border-radius:16px;overflow-wrap:anywhere}
+.produccion h4{font:400 21px/1.1 var(--display);color:var(--rojo)}
+.produccion .serie{margin-top:3px;color:var(--tinta-3)}
+.produccion .btn{margin-top:10px}
