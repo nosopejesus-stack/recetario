@@ -196,7 +196,7 @@
 
   // La marca es el boceto del duende con su libro, sin nombre.
   function titulo() {
-    return el('h1', { 'class': 'logo-titulo' }, [el('img', { src: 'logo.png', alt: 'Recetario', 'class': 'logo' })]);
+    return el('h1', { 'class': 'logo-titulo' }, [el('img', { src: 'fotos/gnomo-libro.jpg', alt: 'Recetario', 'class': 'gnomo-acceso' })]);
   }
 
   function normal(t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
