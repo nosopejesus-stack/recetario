@@ -196,7 +196,7 @@
 
   // La marca es el gnomo con su libro, sin nombre.
   function titulo() {
-    return el('h1', { 'class': 'logo-titulo' }, [el('img', { src: 'fotos/gnomo-libro.jpg', alt: 'Recetario', 'class': 'gnomo-acceso' })]);
+    return el('h1', { 'class': 'logo-titulo' }, [el('img', { src: 'fotos/gnomo-suelto.png', alt: 'Recetario', 'class': 'gnomo-acceso' })]);
   }
 
   function normal(t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
@@ -561,8 +561,7 @@
     function decir(m) { nota.textContent = m; nota.scrollIntoView({ block: 'center' }); }
     function mal(e) { listo(true); decir(e.message); }
     var aviso_ = el('p', { 'class': 'nota', texto: 'El propietario ve quién entra, desde qué aparato y qué consulta.' });
-    var guia_ = el('p', { 'class': 'nota fija', texto: 'Primera vez: escriba su correo, invente una contraseña de 10 caracteres o más y pulse «Crear mi acceso».' });
-    var form = el('form', { 'class': 'acceso' }, [guia_, correo, clave, nota, entrar, crear, aviso_]);
+    var form = el('form', { 'class': 'acceso' }, [correo, clave, nota, entrar, crear, aviso_]);
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       listo(false); nota.textContent = 'Entrando…';

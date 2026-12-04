@@ -576,7 +576,7 @@ body:not(.fuera) #app{padding-bottom:8px}
 
 /* acceso */
 .portada.alta{background:var(--rojo);color:#fff;--tinta-2:#fff}
-.gnomo-acceso{display:block;width:clamp(160px,46vw,220px);aspect-ratio:150/218;object-fit:cover;object-position:center 30%;background:#fff;border:4px solid var(--tinta);border-radius:999px;box-shadow:6px 6px 0 var(--tinta)}
+.gnomo-acceso{display:block;width:clamp(170px,50vw,205px);height:auto;filter:drop-shadow(0 12px 16px rgba(0,0,0,.3))}
 .portada.alta h1.logo-titulo{margin-bottom:30px}
 .acceso input{color:var(--tinta);background:#fff;-webkit-text-fill-color:var(--tinta);caret-color:var(--tinta);box-shadow:inset 0 0 0 3px var(--tinta)}
 .acceso input::placeholder{color:#6b676f;-webkit-text-fill-color:#6b676f}
@@ -585,7 +585,6 @@ body:not(.fuera) #app{padding-bottom:8px}
 .acceso .btn.borde{background:#fff;color:var(--tinta)}
 .acceso .nota{color:#fff;min-height:0}
 .acceso .nota:empty{display:none}
-.acceso .nota.fija{margin:0 0 4px;font-size:15px}
 
 @media (max-width:860px){
   .rejilla{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
