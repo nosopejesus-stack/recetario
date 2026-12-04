@@ -173,19 +173,19 @@
     }
     return cargas[nombre];
   }
-  async function cifrada(ruta) {
+  async function cifrada(ruta, tipo) {
     var m = /^cifrada:([0-9a-f]{32}):([A-Za-z0-9+/]{43}=)$/.exec(ruta);
     if (!m) throw error('No se pudo cargar la foto.');
     await guion(m[1]);
     var todo = bytes((global.FOTOS_CIFRADAS || {})[m[1]] || '');
     var llave = await global.crypto.subtle.importKey('raw', bytes(m[2]), 'AES-GCM', false, ['decrypt']);
     var claro = await global.crypto.subtle.decrypt({ name: 'AES-GCM', iv: todo.slice(0, 12) }, llave, todo.slice(12));
-    return global.URL.createObjectURL(new global.Blob([claro], { type: 'image/jpeg' }));
+    return new global.Blob([claro], { type: tipo || 'image/jpeg' });
   }
 
   async function foto(id) {
     if (!rutas[id]) return '';
-    if (rutas[id].indexOf('cifrada:') === 0) return cifrada(rutas[id]);
+    if (rutas[id].indexOf('cifrada:') === 0) return global.URL.createObjectURL(await cifrada(rutas[id]));
     var r = await global.fetch(URL_BASE + '/storage/v1/object/authenticated/fotos/' + rutas[id],
       { headers: { apikey: CLAVE, Authorization: 'Bearer ' + await token() } });
     if (!r.ok) throw error('No se pudo cargar la foto.');
@@ -279,6 +279,7 @@
     guardar: guardar,
     subirFoto: subirFoto,
     foto: foto,
+    adjunto: function (ref) { return cifrada(ref, 'application/pdf'); },
     exportar: async function () {
       return { fecha: new Date().toISOString(), recetas: await todas(), ingredientes: await tabla('ingredientes', 'nombre.asc'),
         vinculos: await tabla('vinculos', 'clave.asc'), lotes: await tabla('lotes', 'id.asc'),

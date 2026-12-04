@@ -334,6 +334,28 @@
     })));
   }
 
+  // El PDF para presentar va cifrado como las fotos; su referencia es una línea de «Datos» que no se enseña.
+  var PRESENTACION = /^Presentación: *(cifrada:\S+)$/;
+  function bloquePresentacion(r) {
+    var ref = lineas(r.datos).map(function (l) { return (PRESENTACION.exec(l) || [])[1]; }).filter(Boolean)[0];
+    if (!ref) return null;
+    var nombre = r.nombre.replace(/[\/:*?"<>|]+/g, ' ').trim() + '.pdf';
+    var zona = el('div', {}, [el('p', { 'class': 'ayuda', texto: 'Preparando el PDF…' })]);
+    // Se descifra al abrir la ficha: así el toque en el botón abre o comparte al momento (el iPhone lo exige).
+    window.servidor.adjunto(ref).then(function (pdf) {
+      var url = URL.createObjectURL(pdf), archivo = new File([pdf], nombre, { type: 'application/pdf' });
+      var botones = el('div', { 'class': 'botones presentacion' });
+      if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+        botones.appendChild(el('button', { 'class': 'btn claro', type: 'button', texto: 'Compartir PDF', onclick: function () {
+          navigator.share({ files: [archivo] }).catch(function (e) { if (e.name !== 'AbortError') avisar('No se pudo compartir: use «Abrir PDF».'); });
+        } }));
+      }
+      botones.appendChild(el('a', { 'class': 'btn borde', href: url, target: '_blank', rel: 'noopener', download: nombre, texto: 'Abrir PDF' }));
+      zona.replaceChildren(botones);
+    }).catch(function () { zona.replaceChildren(el('p', { 'class': 'ayuda', texto: 'No se pudo cargar el PDF. Vuelva a abrir la ficha con conexión.' })); });
+    return bloque('PDF para presentar', zona);
+  }
+
   function ficha(r) {
     apuntar('ficha', r.nombre);
     var archivo = el('input', { type: 'file', accept: 'image/*', hidden: '' });
@@ -367,6 +389,8 @@
     var izq = el('div'), der = el('div');
     if (r.ingredientes) izq.appendChild(bloque(r.tipo === 'Producción' ? 'Cantidades' : r.tipo === 'Método' ? 'Qué se necesita' : 'Receta', gn.coctel(r) ? gn.receta(r) : ingredientes(r.ingredientes)));
     if (montar) izq.appendChild(montar);
+    var presentacion = bloquePresentacion(r);
+    if (presentacion) izq.appendChild(presentacion);
     var servicio = [['Vaso', r.vaso], ['Hielo', r.hielo], ['Garnish', r.garnish], ['Alérgenos', r.alergenos]].filter(function (p) { return p[1]; });
     if (servicio.length) izq.appendChild(bloque('Servicio', el('div', { 'class': 'chapas' }, servicio.map(function (p) {
       return el('div', { 'class': p[0] === 'Alérgenos' ? 'chapa alergia' : 'chapa' }, [el('small', { 'class': 'serie', texto: p[0] }), el('span', { texto: p[1] })]);
@@ -382,7 +406,7 @@
     if (sabor) der.appendChild(sabor);
     var grande = lab.lote750(r);
     if (grande) izq.appendChild(grande);
-    var datos = lineas(r.datos).map(function (l) {
+    var datos = lineas(r.datos).filter(function (l) { return !PRESENTACION.test(l); }).map(function (l) {
       var i = l.indexOf(':');
       return i > 0 ? [l.slice(0, i), l.slice(i + 1).trim()] : ['', l];
     });
