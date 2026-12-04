@@ -595,3 +595,25 @@ body:not(.fuera) #app{padding-bottom:8px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{html,body{background:#fff}#abajo,.deshacer{display:none!important}}
+
+/* rojo y blanco: sin azules ni portadas oscuras */
+:root{--azul:#8f0a15}
+.hero.azul,.portadilla,.cocina{background-color:var(--rojo)}
+.cocina .abajo .atras{background:rgba(255,255,255,.22)}
+header{background:#fff;color:var(--tinta);border-bottom:3px solid var(--tinta);--rojo-luz:var(--rojo)}
+header nav button,header .enlace{color:var(--tinta-2)}
+header nav button[aria-current="true"]{color:var(--rojo)}
+.cinta{height:56px;background-color:var(--rojo);background-image:radial-gradient(rgba(0,0,0,.16) 1.2px,transparent 1.4px);background-size:7px 7px;border-bottom:11px solid;border-image:repeating-linear-gradient(115deg,var(--rojo) 0 14px,#fff 14px 28px) 11}
+.cinta::after{display:none}
+.cinta+.formulario{margin-top:0;padding-top:24px}
+
+/* ficha como la muestra */
+.chapas{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding-top:12px}
+.chapa{min-width:0;padding:11px;border:2.5px solid var(--tinta);border-radius:16px;overflow-wrap:anywhere}
+.chapa small{display:block;color:var(--tinta-3)}
+.chapa.alergia{grid-column:1/-1;background:var(--amarillo)}
+.ficha .grande{margin:0 0 36px}
+.acciones-ficha{margin:0 auto;padding-bottom:110px}
+.ficha{padding-bottom:0}
+.ficha .grande{position:sticky;bottom:max(14px,env(safe-area-inset-bottom));z-index:3}
+.ficha .bloque>h3{border-bottom:0}

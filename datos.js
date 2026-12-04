@@ -158,8 +158,34 @@
     return filas[0];
   }
 
+  // Fotos publicadas cifradas: sin la clave (que solo da la base a quien puede ver la ficha) son ruido.
+  var cargas = {};
+  function bytes(b64) { return Uint8Array.from(global.atob(b64), function (c) { return c.charCodeAt(0); }); }
+  function guion(nombre) {
+    if (!cargas[nombre]) {
+      cargas[nombre] = new Promise(function (bien, mal) {
+        var s = global.document.createElement('script');
+        s.src = 'fotos/c/' + nombre + '.js';
+        s.onload = function () { s.remove(); bien(); };
+        s.onerror = function () { s.remove(); delete cargas[nombre]; mal(error('No se pudo cargar la foto.', 'red')); };
+        global.document.head.appendChild(s);
+      });
+    }
+    return cargas[nombre];
+  }
+  async function cifrada(ruta) {
+    var m = /^cifrada:([0-9a-f]{32}):([A-Za-z0-9+/]{43}=)$/.exec(ruta);
+    if (!m) throw error('No se pudo cargar la foto.');
+    await guion(m[1]);
+    var todo = bytes((global.FOTOS_CIFRADAS || {})[m[1]] || '');
+    var llave = await global.crypto.subtle.importKey('raw', bytes(m[2]), 'AES-GCM', false, ['decrypt']);
+    var claro = await global.crypto.subtle.decrypt({ name: 'AES-GCM', iv: todo.slice(0, 12) }, llave, todo.slice(12));
+    return global.URL.createObjectURL(new global.Blob([claro], { type: 'image/jpeg' }));
+  }
+
   async function foto(id) {
     if (!rutas[id]) return '';
+    if (rutas[id].indexOf('cifrada:') === 0) return cifrada(rutas[id]);
     var r = await global.fetch(URL_BASE + '/storage/v1/object/authenticated/fotos/' + rutas[id],
       { headers: { apikey: CLAVE, Authorization: 'Bearer ' + await token() } });
     if (!r.ok) throw error('No se pudo cargar la foto.');
