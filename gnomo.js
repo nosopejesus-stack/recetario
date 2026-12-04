@@ -93,7 +93,7 @@
         zona.textContent = '';
         var ids = Object.keys(turno).filter(buscar), s = suma();
         var listos = s.filter(function (i) { return sacado[i.nombre + i.u]; }).length;
-        zona.appendChild(el('div', { 'class': 'cab' }, [el('span', { 'class': 'serie', texto: 'Antes de abrir' }), el('h1', { texto: 'Mi turno' }),
+        zona.appendChild(el('div', { 'class': 'portadilla' }, [el('span', { 'class': 'serie', texto: 'Antes de abrir' }), el('h1', { texto: 'Mi turno' }),
           el('p', { texto: ids.length ? total() + ' copas · ' + listos + ' de ' + s.length + ' sacados' : 'Sume cócteles con el + de la carta.' })]));
         zona.appendChild(el('div', { 'class': 'rayas' }));
         if (!ids.length) { zona.appendChild(vacio('Nada en la bolsa', 'Sume cócteles desde la carta.')); return; }

@@ -433,7 +433,7 @@ header .btn,header .btn.claro{background:var(--rojo);color:#fff}
 .ticker{background:var(--tinta);color:#fff;overflow:hidden;white-space:nowrap;height:28px;line-height:28px;border-top:1px solid #34323a}
 .ticker span{display:inline-block;padding-left:100%;animation:corre 30s linear infinite}
 @keyframes corre{to{transform:translateX(-100%)}}
-.hero,.cab,.titulo-ficha,.cocina{background-image:radial-gradient(rgba(0,0,0,.16) 1.2px,transparent 1.4px);background-size:7px 7px}
+.hero,.portadilla,.titulo-ficha,.cocina{background-image:radial-gradient(rgba(0,0,0,.16) 1.2px,transparent 1.4px);background-size:7px 7px}
 .hero{background-color:var(--rojo);color:#fff;padding:0 var(--lado);overflow:hidden}
 .hero .estrecho{position:relative;min-height:236px;padding:22px 0 18px}
 .hero h1{font-size:36px;line-height:.98;max-width:200px;margin-top:6px;text-shadow:3px 3px 0 var(--azul)}
@@ -454,6 +454,7 @@ main.plena{max-width:none;padding:0 0 120px}
 .pildoras button{min-height:44px;color:var(--tinta);box-shadow:inset 0 0 0 2.5px var(--tinta)}
 .pildoras button:hover{box-shadow:inset 0 0 0 2.5px var(--tinta)}
 .pildoras button[aria-pressed="true"]{color:#fff;background:var(--tinta);box-shadow:none}
+@media (max-width:860px){.pildoras{margin-left:0;margin-right:0;padding:2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}.pildoras.recetas{-webkit-mask-image:none;mask-image:none}}
 
 /* tarjetas */
 .rejilla{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
@@ -507,8 +508,8 @@ ol li::before{font-family:var(--display);color:var(--rojo)}
 .alerta{color:var(--tinta);background:var(--amarillo);box-shadow:inset 0 0 0 2.5px var(--tinta)}
 
 /* turno y favoritos */
-.cab{background-color:var(--azul);color:#fff;padding:22px var(--lado) 18px}
-.cab h1{font-size:42px;line-height:1}
+.portadilla{background-color:var(--azul);color:#fff;padding:22px var(--lado) 18px}
+.portadilla h1{font-size:42px;line-height:1}
 .lin{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:2px dashed #d9d5d0}
 .lin span{flex:1;min-width:0}
 .lin em{min-width:34px;text-align:center;font:400 20px var(--display);font-style:normal}

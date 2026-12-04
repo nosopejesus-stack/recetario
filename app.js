@@ -166,7 +166,7 @@
 
   function favoritos() {
     var visibles = registros.filter(gn.favorito).sort(porNombre);
-    app.appendChild(el('div', { 'class': 'cab' }, [el('span', { 'class': 'serie', texto: 'Los suyos' }), el('h1', { texto: 'Favoritos' })]));
+    app.appendChild(el('div', { 'class': 'portadilla' }, [el('span', { 'class': 'serie', texto: 'Los suyos' }), el('h1', { texto: 'Favoritos' })]));
     app.appendChild(el('div', { 'class': 'rayas' }));
     app.appendChild(el('main', {}, [visibles.length ? rejilla(visibles, '') : gn.vacio('Aún sin favoritos', 'Toque el corazón en un cóctel.')]));
   }
