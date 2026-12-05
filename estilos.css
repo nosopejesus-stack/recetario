@@ -430,9 +430,6 @@ header .btn,header .btn.claro{background:var(--rojo);color:#fff}
 .btn.borde:hover{background:var(--gris);box-shadow:inset 0 0 0 2.5px var(--tinta)}
 
 /* portada */
-.ticker{background:var(--tinta);color:#fff;overflow:hidden;white-space:nowrap;height:28px;line-height:28px;border-top:1px solid #34323a}
-.ticker span{display:inline-block;padding-left:100%;animation:corre 30s linear infinite}
-@keyframes corre{to{transform:translateX(-100%)}}
 .hero,.portadilla,.titulo-ficha,.cocina{background-image:radial-gradient(rgba(0,0,0,.16) 1.2px,transparent 1.4px);background-size:7px 7px}
 .hero{background-color:var(--rojo);color:#fff;padding:0 var(--lado);overflow:hidden}
 .hero .estrecho{position:relative;min-height:236px;padding:22px 0 18px}
@@ -626,3 +623,17 @@ header nav button[aria-current="true"]{color:var(--rojo)}
 .presentacion{display:flex;flex-wrap:wrap;gap:10px;padding-top:12px}
 .presentacion .btn{flex:1 1 160px;text-decoration:none}
 .presentacion .btn.borde{color:var(--tinta)}
+
+/* gnomo más pequeño */
+.hero .estrecho{min-height:0;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 0 14px}
+.hero h1{font-size:30px;max-width:none;margin-top:0}
+.hero .mascota{position:static;flex:none;width:74px;height:96px;border:3px solid var(--tinta);border-radius:50% 50% 14px 14px}
+.hero.azul .estrecho{display:block}
+
+/* explicación de cada paso */
+ol li>div{min-width:0}
+.como{display:block;margin-top:5px;font-size:14px;line-height:1.45;color:var(--tinta-2);font-weight:500}
+.cocina .como{margin-top:12px;font-size:17px;color:#fff}
+.bloque .par span:last-child{overflow-wrap:anywhere}
+
+.gnomo-acceso{width:clamp(118px,34vw,138px)}

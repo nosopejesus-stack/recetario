@@ -179,6 +179,8 @@
           el('span', { texto: r.nombre + ' · paso ' + (paso + 1) + ' de ' + pasos.length })]));
         capa.appendChild(el('div', { 'class': 'prog' }, pasos.map(function (_, k) { return el('i', { 'class': k <= paso ? 'on' : '' }); })));
         capa.appendChild(el('p', { 'class': 'paso', texto: pasos[paso] }));
+        var como = global.detalle.explica(pasos[paso], r);
+        if (como) capa.appendChild(el('p', { 'class': 'como', texto: como }));
         var seg = /(\d+) segundos/.exec(pasos[paso]);
         if (seg) {
           var crono = el('button', { type: 'button', 'class': 'crono', texto: '▶ Cronómetro ' + seg[1] + ' s' });
@@ -209,15 +211,6 @@
     }
 
     // ---------- Portada ----------
-    function cintaAvisos() {
-      var avisos = h.datos().recetas.filter(function (r) { return r.tipo === 'Cóctel'; }).map(function (r) {
-        var d = /^Dura(?:ción)?: *(.+)$/m.exec(r.datos || '');
-        return d ? r.nombre + ': ' + d[1] : '';
-      }).filter(Boolean);
-      avisos.push('Revise alérgenos antes de servir');
-      return el('div', { 'class': 'ticker serie', 'aria-hidden': 'true' }, [el('span', { texto: avisos.join('  ✱  ') })]);
-    }
-
     // ---------- Fotos en bloque (solo el propietario) ----------
     function panelFotos(subir) {
       var entrada = el('input', { type: 'file', accept: 'image/*', multiple: '', 'aria-label': 'Fotos' });
@@ -246,7 +239,7 @@
 
     return {
       coctel: coctel, barra: barra, botonMas: botonMas, vacio: vacio, turno: pantallaTurno, receta: receta, corazon: corazon,
-      montar: montar, cerrar: cerrar, cintaAvisos: cintaAvisos, panelFotos: panelFotos,
+      montar: montar, cerrar: cerrar, panelFotos: panelFotos,
       favorito: function (r) { return !!fav[r.id]; }, hechos: function (r) { return hechos[r.id] || 0; }, partes: partes, cantidad: cantidad
     };
   };

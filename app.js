@@ -151,9 +151,7 @@
     var zona = el('main');
     var entrada = el('input', { type: 'search', placeholder: 'Nombre o botella…', 'aria-label': 'Buscar', value: texto });
     entrada.addEventListener('input', function () { texto = entrada.value; contenido(zona, seccion); });
-    if (carta) app.appendChild(gn.cintaAvisos());
     app.appendChild(el('section', { 'class': 'hero' + (carta ? '' : ' azul') }, [el('div', { 'class': 'estrecho' }, [
-      el('span', { 'class': 'serie', texto: 'Recetario · by me' }),
       el('h1', { texto: carta ? '¿Qué montamos hoy?' : seccion[1] }),
       carta ? null : el('p', { texto: cuantas(seccion[0]) }),
       carta ? el('img', { 'class': 'mascota', src: 'fotos/gnomo-libro.jpg', alt: '' }) : null
@@ -268,7 +266,12 @@
       return el('div', { 'class': 'fila' }, [el('b', { texto: m[1] }), el('span', { texto: m[2] })]);
     }));
   }
-  function pasos(t) { return el('ol', {}, lineas(t).map(function (l) { return el('li', {}, [el('span', { texto: l })]); })); }
+  function pasos(t, r) {
+    return el('ol', {}, lineas(t).map(function (l) {
+      var como = r ? window.detalle.explica(l, r) : '';
+      return el('li', {}, [el('div', {}, [el('span', { texto: l }), como ? el('small', { 'class': 'como', texto: como }) : null])]);
+    }));
+  }
   function pares(lista_) {
     return el('div', {}, lista_.map(function (p) { return el('div', { 'class': 'par' }, [el('span', { texto: p[0] }), el('span', { texto: p[1] })]); }));
   }
@@ -324,7 +327,7 @@
         el('h4', { texto: p.nombre }),
         Number(p.rinde) > 0 ? el('p', { 'class': 'serie', texto: 'Sale ' + String(p.rinde).replace('.', ',') + ' ' + (p.rinde_unidad || '') }) : null,
         ingredientes(p.ingredientes),
-        p.pasos ? pasos(p.pasos) : null,
+        p.pasos ? pasos(p.pasos, p) : null,
         p.alergenos ? el('p', { 'class': 'ayuda', texto: 'Alérgenos: ' + p.alergenos }) : null,
         p.notas ? el('p', { 'class': 'ayuda', texto: p.notas }) : null,
         el('button', { 'class': 'btn borde mini', type: 'button', texto: 'Abrir su ficha', onclick: function () {
@@ -413,9 +416,11 @@
     if (r.tecnica && r.resumen) datos.unshift(['Descripción', r.resumen]);
     if (datos.length) izq.appendChild(bloque('Datos', pares(datos)));
     var esCoctel = r.tipo === 'Cóctel' || r.tipo === 'Propuesta';
-    if (r.pasos) der.appendChild(bloque(esCoctel ? 'Montaje normal' : 'Elaboración', pasos(r.pasos)));
+    var previo = window.detalle.antes(r, esCoctel ? produccionesDe(r).map(function (p) { return p.nombre; }) : []);
+    if (previo.length && r.pasos) der.appendChild(bloque('Antes de empezar', pares(previo)));
+    if (r.pasos) der.appendChild(bloque(esCoctel ? 'Montaje paso a paso' : 'Elaboración paso a paso', pasos(r.pasos, r)));
     if (r.botella) der.appendChild(bloque('Prebatch de 750 ml', ingredientes(r.botella)));
-    if (r.pasos_botella) der.appendChild(bloque('Montaje con prebatch', pasos(r.pasos_botella)));
+    if (r.pasos_botella) der.appendChild(bloque('Montaje con prebatch', pasos(r.pasos_botella, r)));
     bloquesPrebatch(r).forEach(function (b) { der.appendChild(b); });
     if (r.notas) der.appendChild(bloque('Notas', el('div', { 'class': 'texto', texto: r.notas })));
     var aparatos = tal.textoEquipo(r.equipo);
