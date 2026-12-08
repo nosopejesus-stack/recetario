@@ -648,26 +648,50 @@
   });
 
   // ---------- Acceso ----------
-  function acceso() {
+  var CORREO = 'recetario.correo';
+  function recordado() { try { return window.localStorage.getItem(CORREO) || ''; } catch (e) { return ''; } }
+  function recordar(v) { try { window.localStorage.setItem(CORREO, v); } catch (e) { /* sin almacén no se recuerda */ } }
+
+  // Por defecto se entra con un enlace que llega al correo; la contraseña queda como segunda vía.
+  function acceso(conClave, mensaje) {
     sucio = false;
     document.body.classList.add('fuera');
     gn.cerrar();
     document.getElementById('abajo').hidden = true;
     app.textContent = '';
     var correo = el('input', { type: 'email', autocomplete: 'username', placeholder: 'Correo', 'aria-label': 'Correo' });
+    correo.value = recordado();
     var clave = el('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Contraseña', 'aria-label': 'Contraseña' });
-    var entrar = el('button', { 'class': 'btn claro', type: 'submit', texto: 'Entrar' });
+    var principal = el('button', { 'class': 'btn claro', type: 'submit', texto: conClave ? 'Entrar' : 'Enviarme el enlace' });
     var crear = el('button', { 'class': 'btn borde', type: 'button', texto: 'Crear mi acceso' });
+    var cambiar = el('button', { 'class': 'btn borde', type: 'button', texto: conClave ? 'Entrar sin contraseña' : 'Entrar con contraseña' });
+    var pegado = el('input', { type: 'url', autocomplete: 'off', placeholder: 'O pegue aquí el enlace del correo', 'aria-label': 'Enlace del correo' });
+    var usar = el('button', { 'class': 'btn borde', type: 'button', texto: 'Entrar con el enlace pegado' });
     var nota = el('p', { 'class': 'nota', role: 'status' });
-    function listo(v) { entrar.disabled = crear.disabled = !v; }
+    function listo(v) { principal.disabled = crear.disabled = usar.disabled = !v; }
     function decir(m) { nota.textContent = m; nota.scrollIntoView({ block: 'center' }); }
     function mal(e) { listo(true); decir(e.message); }
     var aviso_ = el('p', { 'class': 'nota', texto: 'El propietario ve quién entra, desde qué aparato y qué consulta.' });
-    var form = el('form', { 'class': 'acceso' }, [correo, clave, nota, entrar, crear, aviso_]);
+    var campos = conClave ? [correo, clave, nota, principal, crear, cambiar, aviso_] : [correo, nota, principal, pegado, usar, cambiar, aviso_];
+    var form = el('form', { 'class': 'acceso' }, campos);
+    cambiar.addEventListener('click', function () { acceso(!conClave); });
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      listo(false); nota.textContent = 'Entrando…';
-      servidor.entrar(correo.value.trim(), clave.value).then(arrancar, mal);
+      var quien = correo.value.trim();
+      if (!quien) { decir('Falta su correo.'); return; }
+      recordar(quien);
+      listo(false);
+      if (conClave) { nota.textContent = 'Entrando…'; servidor.entrar(quien, clave.value).then(arrancar, mal); return; }
+      decir('Enviando…');
+      servidor.enviarEnlace(quien).then(function () {
+        listo(true);
+        decir('Enviado. Abra el correo en este aparato y toque el enlace. Si usa el icono del iPhone: mantenga pulsado el enlace, cópielo y péguelo aquí.');
+      }, mal);
+    });
+    usar.addEventListener('click', function () {
+      if (!pegado.value.trim()) { decir('Pegue antes el enlace.'); return; }
+      listo(false); decir('Entrando…');
+      servidor.entrarConPegado(pegado.value).then(arrancar, mal);
     });
     crear.addEventListener('click', function () {
       if (!correo.value.trim()) { decir('Falta su correo.'); return; }
@@ -680,6 +704,7 @@
       }, mal);
     });
     app.appendChild(el('section', { 'class': 'portada alta' }, [titulo(), form]));
+    if (mensaje) decir(mensaje);
   }
 
   function arrancar() {
@@ -694,7 +719,7 @@
       pintar();
       if (!registros.length) avisar('No hay fichas visibles para esta cuenta.', true);
     }, function (e) {
-      if (e.codigo === 'sesion') return acceso();
+      if (e.codigo === 'sesion') return acceso(false, e.message);
       app.textContent = '';
       app.appendChild(el('div', { 'class': 'vacio' }, [el('p', { texto: 'No se ha podido abrir: ' + e.message }),
         el('button', { 'class': 'btn', texto: 'Reintentar', onclick: arrancar })]));
@@ -707,5 +732,11 @@
   });
 
   var enlace = /^#ver=([0-9a-f]{64})$/.exec(window.location.hash);
-  if (enlace) comp.recibida(app, enlace[1]); else if (servidor.haySesion()) arrancar(); else acceso();
+  // Vuelta desde el enlace del correo: la sesión viene en la dirección, que se borra al momento.
+  var vuelta = /^#(access_token|error)=/.test(window.location.hash) ? window.location.hash : '';
+  if (vuelta) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  if (enlace) comp.recibida(app, enlace[1]);
+  else if (servidor.haySesion()) arrancar();
+  else if (vuelta) servidor.entrarConFragmento(vuelta).then(arrancar, function (e) { acceso(false, e.message); });
+  else acceso();
 })();

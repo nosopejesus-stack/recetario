@@ -31,7 +31,9 @@
     if (/Email not confirmed/i.test(m)) return 'Falta confirmar el correo: pulse el enlace que le ha llegado.';
     if (/already registered/i.test(m)) return 'Ese acceso ya existe: pulse Entrar.';
     if (/rate limit|too many|security purposes/i.test(m)) return 'Demasiados intentos. Espere unos minutos.';
-    if (/not authorized|error sending/i.test(m)) return 'No se ha podido enviar el correo de confirmación a esa dirección.';
+    if (/signups not allowed|user not found/i.test(m)) return 'Ese correo no tiene acceso todavía.';
+    if (/invalid or has expired|otp_expired|token has expired/i.test(m)) return 'El enlace ya se usó o ha caducado: pida otro.';
+    if (/not authorized|error sending/i.test(m)) return 'No se ha podido enviar el correo a esa dirección.';
     if (/Password should/i.test(m)) return 'La contraseña es demasiado débil.';
     return m;
   }
@@ -53,6 +55,28 @@
     var cabeceras = { apikey: CLAVE, 'Content-Type': 'application/json' };
     if (token) cabeceras.Authorization = 'Bearer ' + token;
     return pedir('/auth/v1' + ruta, { method: 'POST', headers: cabeceras, body: JSON.stringify(cuerpo || {}) });
+  }
+
+  // ---------- Entrada por enlace al correo (sin contraseña) ----------
+  // Guarda la sesión que viene en la dirección al volver del enlace, tras comprobarla con el servidor.
+  async function sesionDeFragmento(fragmento) {
+    var p = new global.URLSearchParams(String(fragmento).replace(/^#/, ''));
+    if (p.get('error') || p.get('error_code')) throw error(traducir(p.get('error_description') || p.get('error_code') || 'Enlace no válido.'));
+    var acceso = p.get('access_token'), refresco = p.get('refresh_token');
+    if (!acceso || !refresco) throw error('Ese enlace no sirve para entrar.');
+    var usuario = await pedir('/auth/v1/user', { headers: { apikey: CLAVE, Authorization: 'Bearer ' + acceso } });
+    guardarSesion({ access_token: acceso, refresh_token: refresco, expires_in: Number(p.get('expires_in')) || 3600, user: usuario });
+  }
+
+  // Enlace copiado del correo y pegado en la app (en el iPhone el correo abre otro navegador).
+  async function sesionDePegado(texto) {
+    var u;
+    try { u = new global.URL(String(texto).trim()); } catch (e) { throw error('Pegue el enlace entero del correo.'); }
+    if (u.origin !== URL_BASE || u.pathname !== '/auth/v1/verify' || !u.searchParams.get('token')) {
+      throw error('Ese no es el enlace de acceso: cópielo del correo sin abrirlo.');
+    }
+    var tipo = u.searchParams.get('type') === 'signup' ? 'signup' : 'magiclink';
+    guardarSesion(await autenticar('/verify', { type: tipo, token_hash: u.searchParams.get('token') }));
   }
 
   async function token() {
@@ -291,6 +315,12 @@
         body: JSON.stringify({ accion: accion, detalle: String(detalle || '').slice(0, 300) }) });
     },
     accesos: function () { return api('/rest/v1/accesos?select=*&order=momento.desc&limit=200'); },
+    enviarEnlace: async function (email) {
+      var vuelta = global.location.origin + global.location.pathname;
+      await autenticar('/otp?redirect_to=' + encodeURIComponent(vuelta), { email: email, create_user: false });
+    },
+    entrarConFragmento: sesionDeFragmento,
+    entrarConPegado: sesionDePegado,
     entrar: async function (email, clave) {
       guardarSesion(await autenticar('/token?grant_type=password', { email: email, password: clave }));
     },
