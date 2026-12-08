@@ -637,3 +637,4 @@ ol li>div{min-width:0}
 .bloque .par span:last-child{overflow-wrap:anywhere}
 
 .gnomo-acceso{width:clamp(118px,34vw,138px)}
+.acceso .otra{align-self:center;background:none;border:0;padding:8px;color:#fff;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;opacity:.85}

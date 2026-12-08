@@ -662,34 +662,34 @@
     var correo = el('input', { type: 'email', autocomplete: 'username', placeholder: 'Correo', 'aria-label': 'Correo' });
     correo.value = recordado();
     var clave = el('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Contraseña', 'aria-label': 'Contraseña' });
-    var principal = el('button', { 'class': 'btn claro', type: 'submit', texto: conClave ? 'Entrar' : 'Enviarme el enlace' });
-    var crear = el('button', { 'class': 'btn borde', type: 'button', texto: 'Crear mi acceso' });
-    var cambiar = el('button', { 'class': 'btn borde', type: 'button', texto: conClave ? 'Entrar sin contraseña' : 'Entrar con contraseña' });
-    var pegado = el('input', { type: 'url', autocomplete: 'off', placeholder: 'O pegue aquí el enlace del correo', 'aria-label': 'Enlace del correo' });
-    var usar = el('button', { 'class': 'btn borde', type: 'button', texto: 'Entrar con el enlace pegado' });
+    var principal = el('button', { 'class': 'btn claro', type: 'submit', texto: 'Entrar' });
+    var crear = el('button', { 'class': 'btn borde', type: 'button', texto: 'Crear acceso' });
+    var cambiar = el('button', { 'class': 'otra', type: 'button', texto: conClave ? 'Sin contraseña' : 'Con contraseña' });
+    var pegado = el('input', { type: 'url', autocomplete: 'off', placeholder: 'Pegar enlace', 'aria-label': 'Enlace del correo' });
     var nota = el('p', { 'class': 'nota', role: 'status' });
-    function listo(v) { principal.disabled = crear.disabled = usar.disabled = !v; }
+    function listo(v) { principal.disabled = crear.disabled = pegado.disabled = !v; }
     function decir(m) { nota.textContent = m; nota.scrollIntoView({ block: 'center' }); }
     function mal(e) { listo(true); decir(e.message); }
-    var aviso_ = el('p', { 'class': 'nota', texto: 'El propietario ve quién entra, desde qué aparato y qué consulta.' });
-    var campos = conClave ? [correo, clave, nota, principal, crear, cambiar, aviso_] : [correo, nota, principal, pegado, usar, cambiar, aviso_];
+    var campos = conClave ? [correo, clave, nota, principal, crear, cambiar] : [correo, nota, principal, cambiar];
     var form = el('form', { 'class': 'acceso' }, campos);
     cambiar.addEventListener('click', function () { acceso(!conClave); });
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var quien = correo.value.trim();
-      if (!quien) { decir('Falta su correo.'); return; }
+      if (!quien) { decir('Falta el correo.'); return; }
       recordar(quien);
       listo(false);
       if (conClave) { nota.textContent = 'Entrando…'; servidor.entrar(quien, clave.value).then(arrancar, mal); return; }
       decir('Enviando…');
       servidor.enviarEnlace(quien).then(function () {
         listo(true);
-        decir('Enviado. Abra el correo en este aparato y toque el enlace. Si usa el icono del iPhone: mantenga pulsado el enlace, cópielo y péguelo aquí.');
+        if (!pegado.parentNode) form.insertBefore(pegado, cambiar);
+        decir('Revise su correo.');
       }, mal);
     });
-    usar.addEventListener('click', function () {
-      if (!pegado.value.trim()) { decir('Pegue antes el enlace.'); return; }
+    // En el icono del iPhone el correo abre otro navegador: se copia el enlace y se pega aquí.
+    pegado.addEventListener('input', function () {
+      if (!/^\s*https:\/\/\S+token=\S+/.test(pegado.value)) return;
       listo(false); decir('Entrando…');
       servidor.entrarConPegado(pegado.value).then(arrancar, mal);
     });
