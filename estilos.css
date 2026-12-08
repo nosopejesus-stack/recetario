@@ -118,7 +118,7 @@ main>h2,.formulario>h2{font-family:var(--display);font-size:clamp(32px,5.2vw,51.
 .sub{max-width:60ch;margin-top:10px;font-size:15px;color:var(--tinta-2);text-wrap:pretty}
 .pildoras{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 30px}
 .pildoras:empty{display:none}
-.pildoras button{min-height:40px;padding:0 18px;border-radius:999px;font-size:13.6px;font-weight:700;white-space:nowrap;color:var(--tinta-2);
+.pildoras button{min-height:40px;padding:0 18px;border-radius:999px;font-size:13.6px;font-weight:700;color:var(--tinta-2);
   box-shadow:inset 0 0 0 1px var(--linea);transition:color .2s,background-color .2s,box-shadow .2s}
 .pildoras button:hover{color:var(--tinta);box-shadow:inset 0 0 0 1px var(--linea-2)}
 .pildoras button[aria-pressed="true"]{color:#fff;background:var(--rojo-hondo);box-shadow:inset 0 0 0 1px rgba(229,86,108,.55)}
@@ -143,7 +143,7 @@ main>h2,.formulario>h2{font-family:var(--display);font-size:clamp(32px,5.2vw,51.
   font-size:13px;font-weight:700;line-height:1.3;color:var(--tinta-2);text-shadow:0 1px 8px rgba(0,0,0,.7)}
 .tarjeta .nombre{font-family:var(--display);font-weight:700;line-height:1.02;letter-spacing:-.01em;overflow-wrap:break-word;
   font-size:min(30.3px,calc(100cqw / (var(--largo,8) * .64)));text-shadow:0 1px 14px rgba(0,0,0,.6);text-wrap:balance}
-.tarjeta .pie{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:8px;font-size:14.6px;line-height:1.4;color:var(--tinta-2);text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.tarjeta .pie{display:block;margin-top:8px;font-size:14.6px;line-height:1.4;color:var(--tinta-2);text-shadow:0 1px 8px rgba(0,0,0,.7)}
 
 /* Lámina sin foto: tinta roja, inicial grande en Didone y filete interior. */
 .tarjeta.sin-foto,.cabecera.sin-foto{background:
@@ -253,7 +253,7 @@ input[type=file]::file-selector-button{margin-right:12px;padding:8px 14px;border
 .insumo:hover{background:var(--velo)}
 .insumo b{display:block;font-size:16.4px;font-weight:700;line-height:1.3;color:var(--tinta)}
 .insumo span{display:block;margin-top:3px;font-size:13.6px;line-height:1.45;color:var(--tinta-2)}
-.insumo .resumen{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* los resúmenes se muestran enteros */
 .formulario>.insumo:first-of-type{border-top:1px solid var(--linea)}
 
 /* Calculadoras y planificación */
@@ -323,15 +323,15 @@ div.equipo .liga{justify-self:start;padding:10px 0}
 /* ---------- Móvil ---------- */
 @media (max-width:860px){
   header{grid-template-columns:1fr auto;gap:0 8px;padding-right:12px}
-  nav{grid-column:1/-1;order:3;justify-content:flex-start;gap:0;margin:0 calc(var(--lado) * -1);margin-right:-12px;padding:0 calc(var(--lado) - 12px);
-    overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
-  nav::-webkit-scrollbar{display:none}
-  nav button{padding:0 12px;font-size:14.1px}
-  nav button:last-child{margin-right:24px}
-  .pildoras{flex-wrap:nowrap;overflow-x:auto;margin-left:calc(var(--lado) * -1);margin-right:calc(var(--lado) * -1);padding:2px var(--lado);scrollbar-width:none;
-    -webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--lado),#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--lado),#000 calc(100% - 28px),transparent)}
-  .pildoras::-webkit-scrollbar{display:none}
-  .pildoras button:last-child{margin-right:20px}
+  nav{grid-column:1/-1;order:3;display:flex;flex-wrap:wrap;justify-content:center;gap:0;margin:0;padding:0}
+
+
+  nav button{min-height:38px;padding:0 12px;font-size:14.1px}
+
+
+
+
+
   .pildoras.recetas{flex-wrap:wrap;overflow:visible;margin-left:0;margin-right:0;padding:0;-webkit-mask-image:none;mask-image:none}
   .pildoras.recetas button{white-space:normal;text-align:left;min-height:40px;padding:8px 16px;margin-right:0}
   main{padding-top:36px}
@@ -451,11 +451,11 @@ main.plena{max-width:none;padding:0 0 120px}
 .pildoras button{min-height:44px;color:var(--tinta);box-shadow:inset 0 0 0 2.5px var(--tinta)}
 .pildoras button:hover{box-shadow:inset 0 0 0 2.5px var(--tinta)}
 .pildoras button[aria-pressed="true"]{color:#fff;background:var(--tinta);box-shadow:none}
-@media (max-width:860px){.pildoras{margin-left:0;margin-right:0;padding:2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}.pildoras.recetas{-webkit-mask-image:none;mask-image:none}}
+
 
 /* tarjetas */
 .rejilla{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
-.car{position:relative;display:flex;min-width:0;border:3px solid var(--tinta);border-radius:20px;overflow:hidden;background:#fff;box-shadow:4px 4px 0 var(--tinta);animation:entra .35s both}
+.car{container-type:inline-size;position:relative;display:flex;min-width:0;border:3px solid var(--tinta);border-radius:20px;overflow:hidden;background:#fff;box-shadow:4px 4px 0 var(--tinta);animation:entra .35s both}
 @keyframes entra{from{opacity:0;transform:translateY(12px)}}
 .tarjeta{display:flex;flex-direction:column;justify-content:flex-start;width:100%;min-width:0;aspect-ratio:auto;padding:0;border-radius:0;background:#fff;color:var(--tinta);box-shadow:none;container-type:inline-size}
 .tarjeta::after,.tarjeta::before{display:none}
@@ -465,12 +465,12 @@ main.plena{max-width:none;padding:0 0 120px}
 .lamina.sin-foto::before,.cabecera.sin-foto::before{content:attr(data-inicial);position:absolute;right:.02em;top:0;z-index:0;font:400 62cqw/1 var(--display);color:rgba(255,255,255,.3)}
 .cabecera.sin-foto::before{font-size:240px}
 .rotulo{display:block;padding:9px 11px 11px;border-top:3px solid var(--tinta)}
-.tarjeta .nombre{display:block;font:400 min(20px,calc(100cqw / (var(--largo,8) * .66)))/1.05 var(--display);text-shadow:none;overflow-wrap:anywhere}
-.tarjeta .pie{display:block;margin-top:3px;font-size:12px;line-height:1.35;color:var(--tinta-3);text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tarjeta .nombre{display:block;font:400 min(20px,max(16px,11cqw),calc(100cqw / (var(--largo,8) * .66)))/1.1 var(--display);text-shadow:none;overflow-wrap:anywhere;text-wrap:balance}
+.tarjeta .pie{display:block;margin-top:3px;font-size:12px;line-height:1.35;color:var(--tinta-3);text-shadow:none;overflow-wrap:anywhere}
 .num,.chip{position:absolute;top:8px;left:8px;max-width:calc(100% - 16px);padding:1px 8px;border:2px solid var(--tinta);border-radius:8px;background:#fff;pointer-events:none}
-.chip{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{font-size:11px;line-height:1.25;overflow-wrap:anywhere}
 .chip.bajo{top:36px}
-.mas{position:absolute;right:8px;bottom:68px;width:46px;height:46px;border-radius:50%;background:var(--tinta);color:#fff;border:3px solid #fff;font:400 22px var(--display);text-align:center}
+.mas{position:absolute;right:8px;top:calc(125cqw - 54px);width:46px;height:46px;border-radius:50%;background:var(--tinta);color:#fff;border:3px solid #fff;font:400 22px var(--display);text-align:center}
 .mas.on{background:var(--rojo);font-size:16px}
 .vacio{padding:30px 24px}
 .vacio img{width:180px;margin:0 auto 8px}
@@ -588,7 +588,7 @@ body:not(.fuera) #app{padding-bottom:8px}
   .rejilla{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   main{padding-left:14px;padding-right:14px}
   main.plena{padding-left:0;padding-right:0}
-  header nav{justify-content:flex-start}
+  header nav{justify-content:center}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{html,body{background:#fff}#abajo,.deshacer{display:none!important}}
@@ -612,7 +612,7 @@ header nav button[aria-current="true"]{color:var(--rojo)}
 .ficha .grande{margin:0 0 36px}
 .acciones-ficha{margin:0 auto;padding-bottom:110px}
 .ficha{padding-bottom:0}
-.ficha .grande{position:sticky;bottom:max(14px,env(safe-area-inset-bottom));z-index:3}
+
 .ficha .bloque>h3{border-bottom:0}
 .produccion{margin-top:14px;padding:14px;border:2.5px solid var(--tinta);border-radius:16px;overflow-wrap:anywhere}
 .produccion h4{font:400 21px/1.1 var(--display);color:var(--rojo)}
@@ -638,3 +638,7 @@ ol li>div{min-width:0}
 
 .gnomo-acceso{width:clamp(118px,34vw,138px)}
 .acceso .otra{align-self:center;background:none;border:0;padding:8px;color:#fff;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;opacity:.85}
+
+/* una palabra larguísima escrita por el usuario salta de línea en vez de salirse */
+body{overflow-wrap:break-word}
+.servicio-linea,.servicio-paso,.cocina .paso,.texto,#aviso{min-width:0;overflow-wrap:anywhere}
