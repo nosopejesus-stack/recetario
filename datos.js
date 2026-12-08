@@ -58,6 +58,16 @@
   }
 
   // ---------- Entrada por enlace al correo (sin contraseña) ----------
+  // Solo vale el enlace del correo que se pidió en este aparato: así nadie puede meterle en otra cuenta con un enlace preparado.
+  var PEDIDO = 'recetario.pedido';
+  function pedido(correo) { global.localStorage.setItem(PEDIDO, String(correo).trim().toLowerCase()); }
+  function admitir(s) {
+    var correo = String((s && s.user && s.user.email) || '').toLowerCase();
+    if (!correo || correo !== global.localStorage.getItem(PEDIDO)) throw error('Pida el enlace desde este aparato.');
+    guardarSesion(s);
+    global.localStorage.removeItem(PEDIDO);
+  }
+
   // Guarda la sesión que viene en la dirección al volver del enlace, tras comprobarla con el servidor.
   async function sesionDeFragmento(fragmento) {
     var p = new global.URLSearchParams(String(fragmento).replace(/^#/, ''));
@@ -65,7 +75,7 @@
     var acceso = p.get('access_token'), refresco = p.get('refresh_token');
     if (!acceso || !refresco) throw error('Ese enlace no sirve para entrar.');
     var usuario = await pedir('/auth/v1/user', { headers: { apikey: CLAVE, Authorization: 'Bearer ' + acceso } });
-    guardarSesion({ access_token: acceso, refresh_token: refresco, expires_in: Number(p.get('expires_in')) || 3600, user: usuario });
+    admitir({ access_token: acceso, refresh_token: refresco, expires_in: Number(p.get('expires_in')) || 3600, user: usuario });
   }
 
   // Enlace copiado del correo y pegado en la app (en el iPhone el correo abre otro navegador).
@@ -76,7 +86,7 @@
       throw error('Ese no es el enlace de acceso: cópielo del correo sin abrirlo.');
     }
     var tipo = u.searchParams.get('type') === 'signup' ? 'signup' : 'magiclink';
-    guardarSesion(await autenticar('/verify', { type: tipo, token_hash: u.searchParams.get('token') }));
+    admitir(await autenticar('/verify', { type: tipo, token_hash: u.searchParams.get('token') }));
   }
 
   async function token() {
@@ -316,6 +326,7 @@
     },
     accesos: function () { return api('/rest/v1/accesos?select=*&order=momento.desc&limit=200'); },
     enviarEnlace: async function (email) {
+      pedido(email);
       var vuelta = global.location.origin + global.location.pathname;
       await autenticar('/otp?redirect_to=' + encodeURIComponent(vuelta), { email: email, create_user: false });
     },
@@ -325,6 +336,7 @@
       guardarSesion(await autenticar('/token?grant_type=password', { email: email, password: clave }));
     },
     crear: async function (email, clave) {
+      pedido(email);
       var r = await autenticar('/signup', { email: email, password: clave });
       if (r && r.access_token) { guardarSesion(r); return true; }
       return false;
