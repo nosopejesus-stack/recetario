@@ -152,8 +152,8 @@
     var zona = el('main');
     var entrada = el('input', { type: 'search', placeholder: 'Nombre o botella…', 'aria-label': 'Buscar', value: texto });
     entrada.addEventListener('input', function () { texto = entrada.value; contenido(zona, seccion); });
-    app.appendChild(el('section', { 'class': 'hero' + (carta ? ' solo' : ' azul') }, [el('div', { 'class': 'estrecho' }, [
-      el('h1', carta ? { 'class': 'solo-lector', texto: seccion[1] } : { texto: seccion[1] }),
+    app.appendChild(el('section', { 'class': 'hero' + (carta ? '' : ' azul') }, [el('div', { 'class': 'estrecho' }, [
+      el('h1', { texto: carta ? '¿Qué montamos hoy?' : seccion[1] }),
       carta ? null : el('p', { texto: cuantas(seccion[0]) }),
       carta ? el('img', { 'class': 'mascota', src: 'fotos/gnomo-libro.jpg' + VER, alt: '' }) : null
     ])]));
