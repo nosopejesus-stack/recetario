@@ -3,6 +3,9 @@
 (function (global) {
   'use strict';
   var URL_BASE = 'https://dlpiklzfmjrhnwcrcgho.supabase.co';
+  // Versión publicada (la de index.html): se añade a imágenes y fotos para que ningún aparato se quede con las viejas.
+  var actual = (global.document.currentScript && global.document.currentScript.src.split('?v=')[1]) || '';
+  global.VERSION_ARCHIVOS = actual ? '?v=' + actual : '';
   var CLAVE = 'sb_publishable_y4i0vMzlxlSkXG1wF2fzVg_6jYCR3fB';
   var LLAVE = 'summum.sesion';
   var CAMPOS = ['nombre', 'tipo', 'estado', 'coleccion', 'resumen', 'tecnica', 'ingredientes', 'pasos', 'vaso', 'hielo',
@@ -199,7 +202,7 @@
     if (!cargas[nombre]) {
       cargas[nombre] = new Promise(function (bien, mal) {
         var s = global.document.createElement('script');
-        s.src = 'fotos/c/' + nombre + '.js';
+        s.src = 'fotos/c/' + nombre + '.js' + global.VERSION_ARCHIVOS;
         s.onload = function () { s.remove(); bien(); };
         s.onerror = function () { s.remove(); delete cargas[nombre]; mal(error('No se pudo cargar la foto.', 'red')); };
         global.document.head.appendChild(s);

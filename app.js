@@ -4,6 +4,7 @@
     ['Producción', 'Producciones', 'Siropes, prebatch, tinturas y espumas.'], ['Método', 'Métodos', 'Técnicas de elaboración.']];
   var ESTADOS = ['Idea', 'Vigente', 'Archivada'];
   // Una imagen distinta por portada (ingredientes generados en el PC del dueño; no hay derechos de terceros).
+  var VER = window.VERSION_ARCHIVOS || '';
   var TEMA = { 'Cóctel': 'cocteles', 'Propuesta': 'ideas', 'Producción': 'producciones', 'Método': 'metodos' };
   function imagenPortada(tema) {
     var nombre = 'portada-' + tema + '.jpg';
@@ -151,10 +152,10 @@
     var zona = el('main');
     var entrada = el('input', { type: 'search', placeholder: 'Nombre o botella…', 'aria-label': 'Buscar', value: texto });
     entrada.addEventListener('input', function () { texto = entrada.value; contenido(zona, seccion); });
-    app.appendChild(el('section', { 'class': 'hero' + (carta ? '' : ' azul') }, [el('div', { 'class': 'estrecho' }, [
-      el('h1', { texto: carta ? '¿Qué montamos hoy?' : seccion[1] }),
+    app.appendChild(el('section', { 'class': 'hero' + (carta ? ' solo' : ' azul') }, [el('div', { 'class': 'estrecho' }, [
+      el('h1', carta ? { 'class': 'solo-lector', texto: seccion[1] } : { texto: seccion[1] }),
       carta ? null : el('p', { texto: cuantas(seccion[0]) }),
-      carta ? el('img', { 'class': 'mascota', src: 'fotos/gnomo-libro.jpg', alt: '' }) : null
+      carta ? el('img', { 'class': 'mascota', src: 'fotos/gnomo-libro.jpg' + VER, alt: '' }) : null
     ])]));
     app.appendChild(el('div', { 'class': 'rayas' }));
     app.appendChild(el('div', { 'class': 'buscar' }, [entrada]));
@@ -194,7 +195,7 @@
 
   // La marca es el gnomo con su libro, sin nombre.
   function titulo() {
-    return el('h1', { 'class': 'logo-titulo' }, [el('img', { src: 'fotos/gnomo-suelto.png', alt: 'Recetario', 'class': 'gnomo-acceso' })]);
+    return el('h1', { 'class': 'logo-titulo' }, [el('img', { src: 'fotos/gnomo-suelto.png' + VER, alt: 'Recetario', 'class': 'gnomo-acceso' })]);
   }
 
   function normal(t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }

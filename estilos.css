@@ -461,8 +461,8 @@ main.plena{max-width:none;padding:0 0 120px}
 .tarjeta::after,.tarjeta::before{display:none}
 .tarjeta:hover{box-shadow:none}
 .lamina{position:relative;display:block;width:100%;aspect-ratio:4/5;overflow:hidden;isolation:isolate;background:var(--fondo) center 70%/cover no-repeat,var(--gris)}
-.lamina.sin-foto,.cabecera.sin-foto{background:radial-gradient(circle at var(--luz-x,30%) var(--luz-y,20%),#ff4b57,transparent 70%),var(--rojo)}
-.lamina.sin-foto::before,.cabecera.sin-foto::before{content:attr(data-inicial);position:absolute;right:.02em;top:0;z-index:0;font:400 62cqw/1 var(--display);color:rgba(255,255,255,.3)}
+.lamina.sin-foto,.cabecera.sin-foto{background:radial-gradient(circle at var(--luz-x,30%) var(--luz-y,20%),#fff,transparent 70%),#eceaee}
+.lamina.sin-foto::before,.cabecera.sin-foto::before{content:attr(data-inicial);position:absolute;right:.02em;top:0;z-index:0;font:400 62cqw/1 var(--display);color:rgba(23,22,26,.08)}
 .cabecera.sin-foto::before{font-size:240px}
 .rotulo{display:block;padding:9px 11px 11px;border-top:3px solid var(--tinta)}
 .tarjeta .nombre{display:block;font:400 min(20px,max(16px,11cqw),calc(100cqw / (var(--largo,8) * .66)))/1.1 var(--display);text-shadow:none;overflow-wrap:anywhere;text-wrap:balance}
@@ -629,6 +629,8 @@ header nav button[aria-current="true"]{color:var(--rojo)}
 .hero h1{font-size:30px;max-width:none;margin-top:0}
 .hero .mascota{position:static;flex:none;width:74px;height:96px;border:3px solid var(--tinta);border-radius:50% 50% 14px 14px}
 .hero.azul .estrecho{display:block}
+.hero.solo .estrecho{justify-content:flex-end}
+.solo-lector{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 
 /* explicación de cada paso */
 ol li>div{min-width:0}

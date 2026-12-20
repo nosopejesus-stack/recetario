@@ -64,7 +64,7 @@
       return b;
     }
     function vacio(titulo, texto) {
-      return el('div', { 'class': 'vacio' }, [el('img', { src: 'fotos/gnomo-coctelera.jpg', alt: '' }), el('h3', { texto: titulo }), el('p', { texto: texto })]);
+      return el('div', { 'class': 'vacio' }, [el('img', { src: 'fotos/gnomo-coctelera.jpg' + (global.VERSION_ARCHIVOS || ''), alt: '' }), el('h3', { texto: titulo }), el('p', { texto: texto })]);
     }
 
     function suma() {
@@ -167,7 +167,7 @@
         if (paso >= pasos.length) {
           hechos[r.id] = (hechos[r.id] || 0) + copas; guardar(); vibra();
           capa.className = 'cocina fin';
-          capa.appendChild(el('img', { src: 'fotos/gnomo-pulgar.jpg', alt: '' }));
+          capa.appendChild(el('img', { src: 'fotos/gnomo-pulgar.jpg' + (global.VERSION_ARCHIVOS || ''), alt: '' }));
           capa.appendChild(el('h1', { texto: '¡Listo!' }));
           capa.appendChild(el('p', { texto: copas + ' × ' + r.nombre }));
           if (r.alergenos) capa.appendChild(el('p', { texto: 'Alérgenos: ' + r.alergenos }));
