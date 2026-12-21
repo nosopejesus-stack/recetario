@@ -715,6 +715,7 @@
     app.appendChild(el('p', { 'class': 'cargando', texto: 'Abriendo el libro…' }));
     return llamar('arrancar').then(function (res) {
       aplicar(res);
+      if (servidor.conservar) servidor.conservar();
       ultimoApunte = '';
       apuntar('entrada', navigator.userAgent.replace(/^Mozilla\/5\.0 \(([^)]*)\).*$/, '$1'));
       vista = { p: 'lista', tipo: 'Cóctel', id: '' };

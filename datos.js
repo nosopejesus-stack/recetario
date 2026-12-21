@@ -92,18 +92,31 @@
     admitir(await autenticar('/verify', { type: tipo, token_hash: u.searchParams.get('token') }));
   }
 
+  function vigente(s) { return s && s.caduca - Date.now() > 60000; }
+  // La sesión solo se borra si el servidor la rechaza de verdad: un fallo pasajero o la renovación hecha por otra pestaña no echan a nadie.
+  async function renovar() {
+    var s = sesion();
+    if (!s) throw error('Entre de nuevo.', 'sesion');
+    if (vigente(s)) return s.access_token;
+    try {
+      var n = await autenticar('/token?grant_type=refresh_token', { refresh_token: s.refresh_token });
+      guardarSesion(n);
+      return n.access_token;
+    } catch (e) {
+      if ([400, 401, 403].indexOf(e.codigo) < 0) throw e;
+      var otra = sesion();
+      if (vigente(otra) && otra.refresh_token !== s.refresh_token) return otra.access_token;
+      guardarSesion(null);
+      throw error('La sesión ha caducado. Entre de nuevo.', 'sesion');
+    }
+  }
   async function token() {
     var s = sesion();
     if (!s) throw error('Entre de nuevo.', 'sesion');
-    if (s.caduca - Date.now() > 60000) return s.access_token;
+    if (vigente(s)) return s.access_token;
     if (!renovando) {
-      renovando = autenticar('/token?grant_type=refresh_token', { refresh_token: s.refresh_token })
-        .then(function (n) { guardarSesion(n); return n.access_token; }, function (e) {
-          if (e.codigo === 'red') throw e;
-          guardarSesion(null);
-          throw error('La sesión ha caducado. Entre de nuevo.', 'sesion');
-        })
-        .finally(function () { renovando = null; });
+      var cerrojo = global.navigator && global.navigator.locks;
+      renovando = (cerrojo ? cerrojo.request('recetario.sesion', renovar) : renovar()).finally(function () { renovando = null; });
     }
     return renovando;
   }
@@ -332,6 +345,8 @@
         guia: await tablaGuia('nombre.asc'), ofertas: await tabla('ofertas', 'creado.asc'), higiene: await tabla('higiene', 'momento.asc') };
     },
     haySesion: function () { return !!sesion(); },
+    // Pide al navegador que no borre el acceso guardado en este aparato.
+    conservar: function () { try { global.navigator.storage.persist().catch(function () {}); } catch (e) { /* sin esa función sigue igual */ } },
     apuntarAcceso: function (accion, detalle) {
       return api('/rest/v1/accesos', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ accion: accion, detalle: String(detalle || '').slice(0, 300) }) });
