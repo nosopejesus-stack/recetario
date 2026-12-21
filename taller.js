@@ -40,20 +40,157 @@
     }
     function ctx() { return C.contexto(h.datos()); }
 
-    // ---------- Portada del taller ----------
+    // ---------- Portada del taller: mi producción ----------
+    // Lo que se está escribiendo no se pierde al ir a otra pantalla y volver.
+    var prod = { id: '', valores: {}, extras: [], rinde: null, quiero: null, unidad: '', nombre: '' };
+    function vaciarProd(id) { prod = { id: id, valores: {}, extras: [], rinde: null, quiero: null, unidad: '', nombre: '' }; }
+
     function inicio(app) {
-      var z = pagina('Taller', 'Calcular, planificar y documentar.');
-      [['calculadoras', 'Calculadoras', 'Grado final, dilución, acidez, Brix e hidrocoloides.'],
-        ['planificar', 'Planificar un servicio', 'Cuándo empezar cada producción para llegar a tiempo.'],
-        ['ofertas', 'Ofertas de proveedor', 'Guarde las propuestas comerciales que consiga.'],
+      var P = global.produccion, z = pagina('Taller', 'Diga qué hace, cuánto pone y cuánto le sale. Le digo la mejor forma de hacerlo.');
+      var tipo = el('select', {}, [el('option', { value: '', texto: 'Elegir…' })].concat(P.GRUPOS.map(function (g, i) {
+        return el('optgroup', { label: g }, P.TIPOS.filter(function (t) { return t.grupo === i; }).map(function (t) { return el('option', { value: t.id, texto: t.nombre }); }));
+      })));
+      tipo.value = prod.id;
+      var mias = h.datos().recetas.filter(function (r) { return r.tipo === 'Producción' && r.estado !== 'Archivada'; })
+        .sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); });
+      var mia = selector([['', 'Elegir…']].concat(mias.map(function (r) { return [r.id, r.nombre]; })));
+      var zona = el('div');
+      tipo.addEventListener('change', function () { vaciarProd(tipo.value); mia.value = ''; formulario(zona); });
+      mia.addEventListener('change', function () {
+        var r = mias.filter(function (x) { return x.id === mia.value; })[0];
+        if (!r) return;
+        var l = P.reconocer(r, C.parsearLinea);
+        vaciarProd(l.id);
+        prod.valores = l.valores; prod.extras = l.extras; prod.rinde = l.rinde; prod.unidad = l.unidad; prod.nombre = r.nombre;
+        tipo.value = l.id;
+        formulario(zona);
+      });
+      z.appendChild(el('div', { 'class': 'dos' }, [campo('¿Qué va a hacer?', tipo), mias.length ? campo('O traiga una suya', mia) : null]));
+      z.appendChild(zona);
+      formulario(zona);
+
+      var mas = el('details', { 'class': 'mas-taller' }, [el('summary', { texto: 'Más herramientas' })]);
+      [['planificar', 'Planificar un servicio', 'Cuándo empezar cada producción para llegar a tiempo.'],
+        ['calculadoras', 'Calculadoras', 'Grado final, dilución, acidez y Brix.'],
         ['insumos', 'Insumos', 'Grado, precio y alérgenos de cada producto.'],
+        ['ofertas', 'Ofertas de proveedor', 'Guarde las propuestas comerciales que consiga.'],
         ['higiene', 'Higiene (APPCC)', 'Temperaturas, limpieza, recepción e incidencias.']].filter(function (p) {
         return h.dueno() || p[0] === 'calculadoras' || p[0] === 'planificar' || p[0] === 'higiene';
       }).forEach(function (p) {
-        z.appendChild(el('button', { 'class': 'insumo', onclick: function () { h.ir({ p: p[0], tipo: 'Taller' }); } },
+        mas.appendChild(el('button', { 'class': 'insumo', type: 'button', onclick: function () { h.ir({ p: p[0], tipo: 'Taller' }); } },
           [el('b', { texto: p[1] }), el('span', { texto: p[2] })]));
       });
+      z.appendChild(mas);
       app.appendChild(z);
+    }
+
+    function formulario(zona) {
+      zona.textContent = '';
+      var P = global.produccion, t = P.porId[prod.id];
+      if (!t) return;
+      var salida = el('div', { 'class': 'consejo', 'aria-live': 'polite' }), filas = el('div');
+      var unidad = prod.unidad || t.sale;
+      function pintar() { informe(salida, t); }
+
+      zona.appendChild(el('h3', { texto: 'Lo que pone' }));
+      t.roles.forEach(function (r) {
+        var n = entrada(prod.valores[r.c] || '', true);
+        n.placeholder = '0';
+        n.addEventListener('input', function () { prod.valores[r.c] = num(n); pintar(); });
+        n.id = 't_' + (++serie);
+        filas.appendChild(el('div', { 'class': 'pone' }, [el('label', { 'for': n.id, texto: r.n }), n, el('span', { texto: r.u === 'carga' ? 'cargas' : r.u })]));
+      });
+      function filaExtra(x) {
+        var n = entrada(x.nombre, false, 'Ingrediente'), c = entrada(x.cantidad || '', true, 'Cantidad'), u = selector([['g', 'g'], ['ml', 'ml'], ['ud', 'ud']], ['g', 'ml', 'ud'].indexOf(x.unidad) >= 0 ? x.unidad : 'ud');
+        n.placeholder = 'Ingrediente'; c.placeholder = '0'; u.setAttribute('aria-label', 'Unidad');
+        x.unidad = u.value;
+        n.addEventListener('input', function () { x.nombre = n.value.trim(); pintar(); });
+        c.addEventListener('input', function () { x.cantidad = num(c); pintar(); });
+        u.addEventListener('change', function () { x.unidad = u.value; pintar(); });
+        filas.appendChild(el('div', { 'class': 'pone extra' }, [n, c, u]));
+      }
+      if (t.libre && !prod.extras.length) prod.extras = [{ nombre: '', cantidad: null, unidad: 'g' }, { nombre: '', cantidad: null, unidad: 'ml' }];
+      prod.extras.forEach(filaExtra);
+      zona.appendChild(filas);
+      zona.appendChild(boton(t.libre ? 'Añadir ingrediente' : 'Añadir otro ingrediente', function () { var x = { nombre: '', cantidad: null, unidad: 'g' }; prod.extras.push(x); filaExtra(x); }, 'btn borde mini'));
+
+      var rinde = entrada(prod.rinde || '', true), quiero = entrada(prod.quiero || '', true);
+      rinde.placeholder = quiero.placeholder = '0';
+      rinde.addEventListener('input', function () { prod.rinde = num(rinde); pintar(); });
+      quiero.addEventListener('input', function () { prod.quiero = num(quiero); pintar(); });
+      zona.appendChild(el('div', { 'class': 'dos' }, [campo('Cuánto le sale (' + unidad + ')', rinde), campo('Cuánto quiere sacar (' + unidad + ')', quiero)]));
+      zona.appendChild(salida);
+      pintar();
+    }
+
+    function informe(s, t) {
+      var P = global.produccion, a = P.analizar(t.id, prod), u = prod.unidad || t.sale;
+      s.textContent = '';
+      function cifra(n, un) { return un === 'carga' ? n + (n === 1 ? ' carga' : ' cargas') : C.bonito(n, un); }
+      function par(x, y) { return el('div', { 'class': 'par' }, [el('span', { texto: x }), el('span', { texto: y })]); }
+      if (t.libre && !a.propio) return;
+
+      // 1. Cómo va lo suyo.
+      if (a.propio) {
+        var dice = '', mal = false, pc = a.rendimiento ? ' (el ' + Math.round(a.rendimiento) + ' % de lo que pone)' : '', normal_ = a.normal ? 'entre ' + C.bonito(a.normal[0], u) + ' y ' + C.bonito(a.normal[1], u) : '';
+        if (a.juicio === 'bien') dice = 'Buen rendimiento: ' + C.bonito(prod.rinde, u) + pc + '. Lo normal es ' + normal_ + '.';
+        else if (a.juicio === 'bajo') { mal = true; dice = 'Está perdiendo al menos ' + C.bonito(a.pierde, u) + '. Le salen ' + C.bonito(prod.rinde, u) + ' y lo normal es ' + normal_ + '. ' + (t.menos || ''); }
+        else if (a.juicio === 'alto' || a.juicio === 'imposible') { mal = true; dice = 'Le sale más de lo que cabe esperar' + (normal_ ? ' (' + normal_ + ')' : '') + '. Revise la cifra o vuelva a medir.'; }
+        else if (a.juicio === 'medido') dice = 'Rinde ' + C.bonito(prod.rinde, u) + pc + '.';
+        else if (a.normal) dice = 'Le deberían salir ' + normal_ + '.';
+        if (dice) { s.appendChild(el('h3', { texto: 'Su rendimiento' })); s.appendChild(el('p', { 'class': mal ? 'alerta' : 'texto', texto: dice })); }
+      }
+      if (a.falta) s.appendChild(nota('Para calcular cuánto necesita, ponga primero sus cantidades y cuánto le sale.', 'alerta'));
+
+      // 2. Cantidades.
+      var lineas = a.lineas.map(function (l) { return l; }).concat(a.extras);
+      if (lineas.length && !(t.libre && !prod.quiero)) {
+        s.appendChild(el('h3', { texto: t.libre ? 'Cantidades' : a.ejemplo ? 'Cantidades recomendadas (tanda de ejemplo)' : 'Cantidades recomendadas' }));
+        lineas.forEach(function (l) {
+          var distinto = l.suyo && Math.abs(l.suyo - l.rec) > Math.max(0.05, l.rec * 0.02), estado = l.estado === 'poco' || l.estado === 'mucho' || l.estado === 'falta';
+          s.appendChild(el('div', { 'class': 'dosis' + (estado ? ' cambia' : '') }, [el('span', { texto: l.nombre || 'Ingrediente' }), el('b', { texto: cifra(l.rec, l.unidad) }),
+            distinto ? el('small', { texto: 'Usted pone ' + cifra(l.suyo, l.unidad) + (l.estado === 'poco' ? ': es poco. ' : l.estado === 'mucho' ? ': es mucho. ' : '.') + (l.motivo || '') })
+              : l.motivo ? el('small', { texto: l.motivo }) : null]));
+        });
+        if (a.ademas) s.appendChild(par(a.ademas[0], a.ademas[1]));
+        if (a.brixRec) s.appendChild(par('Brix al terminar', 'Unos ' + Math.round(a.brixRec) + (a.brix && Math.abs(a.brix - a.brixRec) >= 1 ? ' (el suyo, ' + Math.round(a.brix) + ')' : '')));
+        if (a.estima) s.appendChild(par('Le saldrán', (a.suMedida ? '' : 'Unos ') + C.bonito(a.estima, u) + (a.suMedida ? ', con su rendimiento' : a.aprox ? ', como mucho' : '')));
+      }
+
+      // 3. Proceso.
+      if (t.pasos.length) {
+        s.appendChild(el('h3', { texto: 'Cómo hacerlo' }));
+        s.appendChild(el('ol', { 'class': 'como-se-hace' }, t.pasos.map(function (p) { return el('li', { texto: p }); })));
+        s.appendChild(par('Control', t.control));
+        s.appendChild(par('Conservación', t.guarda));
+        if (t.alergeno) s.appendChild(par('Alérgeno', t.alergeno));
+      }
+      var metodo = t.metodo && h.datos().recetas.filter(function (r) { return r.tipo === 'Método' && r.nombre === t.metodo; })[0];
+      var botones = [metodo ? boton('Ver el método completo', function () { h.ir({ p: 'ficha', tipo: 'Método', id: metodo.id }); }, 'btn borde mini') : null];
+      if (h.dueno()) botones.push(boton('Guardar en Producciones', function () { guardarProd(s, t, a, u); }));
+      s.appendChild(el('p', { 'class': 'botonera' }, botones));
+    }
+
+    function guardarProd(s, t, a, u) {
+      if (s.querySelector('.guardar-prod')) return;
+      var nombre = entrada(prod.nombre ? prod.nombre + ' (revisada)' : ''), caja;
+      var suyas = a.propio && a.lineas.concat(a.extras).some(function (l) { return l.suyo; });
+      var cual = selector([['rec', t.libre ? 'La cantidad calculada' : 'La recomendada']].concat(suyas ? [['mia', 'La mía, tal como la he puesto']] : []), t.libre && !prod.quiero ? 'mia' : 'rec');
+      var listo = boton('Guardar', function () {
+        if (!nombre.value.trim()) { h.avisar('Ponga un nombre.'); nombre.focus(); return; }
+        var rec = cual.value === 'rec', lineas = a.lineas.concat(a.extras).filter(function (l) { return rec ? l.rec > 0 : l.suyo > 0; });
+        var sale = rec ? a.estima : prod.rinde, medido = !rec || a.suMedida;
+        listo.disabled = true;
+        h.llamar('guardar', { id: '', nombre: nombre.value.trim(), tipo: 'Producción', estado: 'Idea', origen: 'Mía', tecnica: t.libre ? '' : t.nombre,
+          ingredientes: lineas.map(function (l) { return String(rec ? l.rec : l.suyo).replace('.', ',') + ' ' + (l.unidad === 'carga' ? 'cargas' : l.unidad) + ' ' + (l.nombre || 'Ingrediente'); }).join('\n'),
+          pasos: t.pasos.join('\n'), alergenos: t.alergeno || '', rinde: sale ? Math.round(sale) : '', rinde_unidad: sale ? u : '',
+          datos: t.guarda ? 'Conservación: ' + t.guarda : '', notas: sale && !medido ? 'Rendimiento calculado: mídalo la primera vez y corrija la ficha.' : '', equipo: [] }, '')
+          .then(function (r) { return h.recargarSinPintar().then(function () { h.avisar('Guardada.'); h.ir({ p: 'ficha', tipo: 'Producción', id: r.registro.id }); }); })
+          .catch(function (e) { listo.disabled = false; h.fallo(e); });
+      });
+      caja = el('div', { 'class': 'guardar-prod' }, [el('div', { 'class': 'dos' }, [campo('Nombre', nombre), campo('Qué guardo', cual)]), el('p', { 'class': 'botonera' }, [listo])]);
+      s.appendChild(caja);
+      nombre.focus();
     }
 
     // ---------- Calculadoras ----------

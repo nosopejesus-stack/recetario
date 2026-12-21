@@ -662,3 +662,17 @@ body{overflow-wrap:break-word}
 .referencia .sin-foto{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:3/4;margin-bottom:6px;border-radius:8px;background:var(--papel,#f4f1ea);font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--tinta-3)}
 .insumo .resumen{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .guia-ficha>.referencias{margin-bottom:28px}
+
+/* taller: mi producción */
+.pone{display:grid;grid-template-columns:minmax(0,1fr) 120px 52px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linea)}
+.formulario .pone label{margin:0;font-size:15.5px;color:var(--tinta)}
+.formulario .pone input,.formulario .pone select{min-height:46px;min-width:0;padding:8px 10px}
+.pone>input:nth-of-type(1):not(:first-child),.pone.extra>input:nth-child(2){text-align:right;font-variant-numeric:tabular-nums}
+.pone>span{font-size:14px;color:var(--tinta-2)}
+.pone.extra{grid-template-columns:minmax(0,1fr) 96px 76px}
+.dosis{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:12px 0;border-bottom:1px solid var(--linea);font-size:15.5px;line-height:1.4}
+.dosis b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.formulario .dosis small{grid-column:1/-1;margin:0;color:var(--tinta-2)}
+.dosis.cambia b{padding:0 8px;background:var(--amarillo)}
+.como-se-hace{margin:14px 0 18px;padding:0;list-style:none;counter-reset:p}
+.mas-taller{margin-top:56px}
