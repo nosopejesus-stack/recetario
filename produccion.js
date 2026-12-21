@@ -43,7 +43,7 @@
         { c: 'agua', n: 'Agua', u: 'ml', k: 1, rg: [0.9, 1.1], liq: true, re: /agua/, poco: 'Queda más denso que un 1:1.', mucho: 'Queda flojo: aguanta menos.' },
         { c: 'seco', n: 'Especia seca', u: 'g', k: 0.03, alt: 'b', resto: true, re: /cardamomo|canela|clavo|pimienta|nuez|anis|sichuan/ },
         { c: 'fresco', n: 'Hoja o fruta fresca', u: 'g', k: 0.3, alt: 'b', re: /hoja|jengibre|fresa|fruta|pandan|albahaca|menta/ }],
-      esperado: function (v) { var t = v.agua + v.azucar * AZ; return [t * 0.85, t * 1.01 + v.fresco * 0.6]; },
+      esperado: function (v) { var t = v.agua + v.azucar * AZ; return [t * 0.85 - v.fresco * 0.5, t * 1.01 + v.fresco * 0.6]; },
       pasos: ['Tueste la especia 2 minutos a fuego bajo y macháquela. La hoja fresca, solo trocearla.', 'Infusione en el agua a 60 °C, tapado: 30 minutos la especia, 10 minutos la hoja.', 'Añada el azúcar y disuelva sin hervir.', 'Cuele fino y después por papel.', 'Enfríe en agua con hielo, embotelle y etiquete.'],
       control: '60 °C tapado · especia 30 min · hoja 10 min', guarda: 'Nevera. Tope, el mes de un sirope 1:1; con hoja o fruta fresca, gástelo antes.',
       menos: 'El sólido retiene líquido: apriete la tela al colar y tape el cazo mientras infusiona.' },
@@ -347,14 +347,14 @@
       res.rendimiento = salida / total * 100;
       if (!conBase || !margen) {
         res.juicio = conBase && tipo.techo && limpio && salida > tipo.techo(v) * 1.06 ? 'imposible' : 'medido';
-      } else res.juicio = salida < margen[0] * 0.99 ? 'bajo' : salida > margen[1] * 1.03 ? 'alto' : 'bien';
+      } else res.juicio = salida < margen[0] * 0.95 ? 'bajo' : salida > margen[1] * 1.03 ? 'alto' : 'bien';
       if (res.juicio === 'bajo') res.pierde = margen[0] - salida;
     }
 
     // Tamaño de la recomendación: lo que quiere, lo que tiene o la tanda de ejemplo.
     var uno = receta(tipo, v, conBase ? v[b.c] : tipo.tanda, res.estados), cifra = conBase ? v[b.c] : tipo.tanda;
     var sale = tipo.esperado && tipo.esperado(uno), dan = sale ? (sale[0] + sale[1]) / 2 : tipo.techo ? tipo.techo(uno) : null;
-    if (bien && salida && res.juicio !== 'imposible') { dan = salida; res.suMedida = true; }
+    if (bien && salida && (res.juicio === 'bien' || res.juicio === 'medido')) { dan = salida; res.suMedida = true; }
     else if (dan === null && conBase && salida) { dan = salida; res.suMedida = true; }
     if (dan === null && (tipo.id === 'infusion' || tipo.id === 'sousvide' || tipo.id === 'n2o' || tipo.id === 'tintura')) { dan = cifra; res.aprox = true; }
     if (dan === null && (tipo.id === 'aire' || tipo.id === 'gel' || tipo.id === 'salina')) { dan = entra(tipo, uno); res.aprox = true; }
@@ -385,7 +385,8 @@
   function reconocer(r, leer) {
     var nombre = normal(r.nombre), ing = normal(String(r.ingredientes || '').replace(/\n/g, ' | ')), pasos = normal(r.pasos), id = 'otra';
     var tiene = function (re) { return re.test(ing); };
-    if (/prebatch|premix|^base /.test(nombre) && !tiene(/agar|leche/)) id = tiene(/(^|\| )[\d.,]+ (ml|l) agua( mineral| potable)?( \||$| \()/) && !/carbonat/.test(pasos) ? 'prebatch' : 'otra';
+    if (/prebatch|premix/.test(nombre) && tiene(/agar/) || /esfer/.test(nombre) && !tiene(/gluconolact|calcio|calcic/)) id = 'otra';
+    else if (/prebatch|premix|^base /.test(nombre) && !tiene(/agar|leche/)) id = tiene(/(^|\| )[\d.,]+ (ml|l) agua( mineral| potable)?( \||$| \()/) && !/carbonat/.test(pasos) ? 'prebatch' : 'otra';
     else if (/super ?juice/.test(nombre)) id = /limon/.test(nombre) ? 'superlimon' : 'superlima';
     else if (/espuma/.test(nombre)) id = 'espuma';
     else if (/esfer/.test(nombre)) id = 'esferas';
@@ -408,7 +409,7 @@
     var tipo = porId[id], v = {}, extras = [];
     String(r.ingredientes || '').split('\n').map(leer).forEach(function (l) {
       if (!l || l.encabezado || l.cantidad === null || !(l.cantidad > 0)) return;
-      var n = normal(l.nombre);
+      var n = normal(l.nombre).replace(/sin azucar\w*( anadid\w+)?/, '');
       function cabe(p) { return p.u === l.unidad || (p.liq && (l.unidad === 'ml' || l.unidad === 'g')); }
       var p = tipo.roles.filter(function (x) { return x.re && !/\^\$/.test(x.re.source) && x.re.test(n) && cabe(x); })[0];
       if (id === 'milkpunch' && /^agua/.test(n) && tiene(/leche[^|]* en polvo|leche en polvo/)) p = tipo.roles[1];

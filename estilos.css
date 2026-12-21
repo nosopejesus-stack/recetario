@@ -676,3 +676,9 @@ body{overflow-wrap:break-word}
 .dosis.cambia b{padding:0 8px;background:var(--amarillo)}
 .como-se-hace{margin:14px 0 18px;padding:0;list-style:none;counter-reset:p}
 .mas-taller{margin-top:56px}
+@media (max-width:340px){
+  .pone{grid-template-columns:minmax(0,1fr) 52px}
+  .pone label{grid-column:1/-1}
+  .pone.extra{grid-template-columns:minmax(0,1fr) 76px}
+  .pone.extra>input:first-child{grid-column:1/-1}
+}
