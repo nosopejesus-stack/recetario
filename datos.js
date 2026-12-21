@@ -92,6 +92,13 @@
     admitir(await autenticar('/verify', { type: tipo, token_hash: u.searchParams.get('token') }));
   }
 
+  // Enlace personal del dueño: entra sin correo. El servidor comprueba la clave y devuelve la sesión.
+  async function sesionDeDueno(clave) {
+    var s = await pedir('/functions/v1/entrar-dueno', { method: 'POST', headers: { apikey: CLAVE, 'Content-Type': 'application/json' }, body: JSON.stringify({ clave: clave }) });
+    if (!s || !s.access_token || !s.refresh_token) throw error('Ese enlace no sirve para entrar.');
+    guardarSesion(s);
+  }
+
   function vigente(s) { return s && s.caduca - Date.now() > 60000; }
   // La sesión solo se borra si el servidor la rechaza de verdad: un fallo pasajero o la renovación hecha por otra pestaña no echan a nadie.
   async function renovar() {
@@ -359,6 +366,7 @@
     },
     entrarConFragmento: sesionDeFragmento,
     entrarConPegado: sesionDePegado,
+    entrarComoDueno: sesionDeDueno,
     entrar: async function (email, clave) {
       guardarSesion(await autenticar('/token?grant_type=password', { email: email, password: clave }));
     },

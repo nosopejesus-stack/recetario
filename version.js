@@ -1,1 +1,1 @@
-window.VERSION_WEB = '1221b';
+window.VERSION_WEB = '1221c';

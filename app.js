@@ -651,6 +651,7 @@
 
   // ---------- Acceso ----------
   var CORREO = 'recetario.correo';
+  var DUENO = /#dueno=([0-9a-f]{64})\s*$/;
   function recordado() { try { return window.localStorage.getItem(CORREO) || ''; } catch (e) { return ''; } }
   function recordar(v) { try { window.localStorage.setItem(CORREO, v); } catch (e) { /* sin almacén no se recuerda */ } }
 
@@ -695,6 +696,14 @@
       listo(false); decir('Entrando…');
       servidor.entrarConPegado(pegado.value).then(arrancar, mal);
     });
+    // El enlace personal del dueño también vale pegado en la casilla del correo (icono del iPhone).
+    correo.addEventListener('paste', function (ev) {
+      var m = DUENO.exec((ev.clipboardData && ev.clipboardData.getData('text')) || '');
+      if (!m) return;
+      ev.preventDefault();
+      listo(false); decir('Entrando…');
+      servidor.entrarComoDueno(m[1]).then(arrancar, mal);
+    });
     crear.addEventListener('click', function () {
       if (!correo.value.trim()) { decir('Falta su correo.'); return; }
       if (clave.value.length < 10) { decir('La contraseña tiene ' + clave.value.length + ' caracteres: necesita 10 o más.'); return; }
@@ -737,9 +746,11 @@
   var enlace = /^#ver=([0-9a-f]{64})$/.exec(window.location.hash);
   // Vuelta desde el enlace del correo: la sesión viene en la dirección, que se borra al momento.
   var vuelta = /^#(access_token|error)=/.test(window.location.hash) ? window.location.hash : '';
-  if (vuelta) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  var dueno = DUENO.exec(window.location.hash);
+  if (vuelta || dueno) window.history.replaceState(null, '', window.location.pathname + window.location.search);
   if (enlace) comp.recibida(app, enlace[1]);
   else if (servidor.haySesion()) arrancar();
+  else if (dueno) servidor.entrarComoDueno(dueno[1]).then(arrancar, function (e) { acceso(false, e.message); });
   else if (vuelta) servidor.entrarConFragmento(vuelta).then(arrancar, function (e) { acceso(false, e.message); });
   else acceso();
 })();
