@@ -247,7 +247,7 @@
     // ---------- Guía ----------
     var buscado = '', categoria = '';
     var CATEGORIAS = ['Agave', 'Whisky', 'Ron y caña', 'Brandy y aguardientes', 'Ginebra, anís y aquavit', 'Vodka',
-      'Jerez y generosos', 'Vinos, vermuts y espumosos', 'Licores', 'Amargos y bitters', 'Asia', 'Sin alcohol'];
+      'Jerez y generosos', 'Vinos', 'Vinos, vermuts y espumosos', 'Licores', 'Amargos y bitters', 'Asia', 'Sin alcohol'];
     // Palabras con las que cada ficha de la guía aparece en los ingredientes de las recetas.
     var EN_RECETA = {
       'Tequila': 'tequila', 'Mezcal': 'mezcal', 'Sotol, raicilla y bacanora': 'sotol|raicilla|bacanora',
@@ -282,7 +282,7 @@
     }
     function posicion(familia) { var i = CATEGORIAS.indexOf(familia); return i < 0 ? CATEGORIAS.length : i; }
     function guia(app) {
-      var z = pagina('Guía', 'Origen, elaboración y sabor de cada destilado. La cata describe el estilo; cada botella varía.');
+      var z = pagina('Guía', 'Origen, elaboración y sabor de cada destilado y vino, con sus botellas de referencia. La cata describe el estilo; cada botella varía.');
       var q = el('input', { type: 'search', placeholder: 'Buscar destilado, país o sabor', 'aria-label': 'Buscar en la guía' });
       q.value = buscado;
       var pildoras = el('div', { 'class': 'pildoras' }), filas = el('div');
@@ -320,11 +320,20 @@
       var g = h.datos().guia.filter(function (x) { return x.id === vista.id; })[0];
       if (!g) return guia(app);
       var z = pagina(g.nombre, [g.familia, g.tipo === 'Producto' ? 'Botella' : '', g.abv !== null ? txt(Number(g.abv)) + ' % vol' : ''].filter(Boolean).join(' · '));
-      [['Origen e historia', g.origen], ['Cómo se hace', g.elaboracion], ['A qué sabe', g.perfil], ['Cómo se usa', g.usos], ['Notas', g.notas]].forEach(function (p) {
+      z.classList.add('guia-ficha');
+      [['Origen e historia', g.origen], ['Cómo se hace', g.elaboracion], ['A qué sabe', g.perfil], ['Notas', g.notas]].forEach(function (p) {
         if (!p[1]) return;
-        z.appendChild(el('h3', { texto: p[0] }));
-        z.appendChild(el('p', { 'class': 'texto', texto: p[1] }));
+        z.appendChild(apartado(p[0], p[1]));
       });
+      var ejemplos = ejemplosDe(g);
+      if (ejemplos.length) {
+        z.appendChild(el('h3', { texto: g.familia === 'Vinos' ? 'Vinos de referencia' : 'Botellas de referencia' }));
+        z.appendChild(el('div', { 'class': 'referencias' }, ejemplos.map(function (e, i) {
+          return el('button', { type: 'button', 'class': 'referencia', onclick: function () { h.ir({ p: 'referencia', tipo: 'Guía', id: g.id, i: i }); } }, [
+            e.foto ? el('img', { src: fotoGuia(e.foto), alt: e.nombre, loading: 'lazy' }) : el('span', { 'class': 'sin-foto', texto: 'Sin foto' }),
+            el('b', { texto: e.nombre }), el('span', { texto: [e.productor, e.origen].filter(Boolean).join(' · ') })]);
+        })));
+      }
       var recetas = recetasCon(g);
       if (recetas.length) {
         z.appendChild(el('h3', { texto: 'En el libro (' + recetas.length + ')' }));
@@ -332,17 +341,39 @@
           return el('button', { type: 'button', texto: r.nombre, onclick: function () { h.ir({ p: 'ficha', tipo: r.tipo, id: r.id }); } });
         })));
       }
-      var fuentes = String(g.fuente || '').split(/\s+/).filter(function (u) { return /^https?:\/\//.test(u); });
-      if (fuentes.length) {
-        z.appendChild(el('h3', { texto: 'Fuentes' }));
-        z.appendChild(el('p', { 'class': 'ayuda' }, fuentes.reduce(function (todo, u, i) {
-          if (i) todo.push(' · ');
-          todo.push(el('a', { href: u, target: '_blank', rel: 'noopener noreferrer', texto: u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] + (fuentes.length > 1 ? ' ' + (i + 1) : '') }));
-          return todo;
-        }, [])));
-      }
       z.appendChild(el('p', { 'class': 'botonera' }, [boton('Volver', function () { h.ir({ p: 'guia', tipo: 'Guía' }); }, 'btn borde mini'),
         h.dueno() ? boton('Editar', function () { h.ir({ p: 'editarEntrada', tipo: 'Guía', id: g.id }); }) : null]));
+      app.appendChild(z);
+    }
+
+    function ejemplosDe(g) {
+      var e = g.ejemplos;
+      if (typeof e === 'string') { try { e = JSON.parse(e); } catch (x) { e = []; } }
+      return Array.isArray(e) ? e.filter(function (x) { return x && x.nombre; }) : [];
+    }
+    function apartado(titulo, texto) {
+      return el('section', { 'class': 'apartado' }, [el('h3', { texto: titulo })].concat(String(texto).split(/\n\s*\n/).map(function (t) {
+        return el('p', { 'class': 'texto', texto: t.trim() });
+      })));
+    }
+    function fotoGuia(archivo) { return 'fotos/guia/' + encodeURIComponent(archivo) + (window.VERSION_ARCHIVOS || ''); }
+
+    // Una botella o vino de referencia: su foto y su explicación.
+    function referenciaGuia(app, vista) {
+      var g = h.datos().guia.filter(function (x) { return x.id === vista.id; })[0];
+      var e = g && ejemplosDe(g)[vista.i];
+      if (!e) return guia(app);
+      var z = pagina(e.nombre, [g.nombre, e.abv ? txt(Number(e.abv)) + ' % vol' : ''].filter(Boolean).join(' · '));
+      if (e.foto) {
+        z.appendChild(el('figure', { 'class': 'foto-referencia' }, [el('img', { src: fotoGuia(e.foto), alt: e.nombre }),
+          e.autor || e.licencia ? el('figcaption', {}, [el('span', { texto: 'Foto: ' + [e.autor, e.licencia].filter(Boolean).join(' · ') + ' ' }),
+            /^https?:\/\//.test(e.pagina || '') ? el('a', { href: e.pagina, target: '_blank', rel: 'noopener noreferrer', texto: 'Wikimedia Commons' }) : null]) : null]));
+      }
+      z.classList.add('guia-ficha');
+      var quien = [e.productor, e.origen].filter(Boolean).join(' · ');
+      if (quien) z.appendChild(el('p', { 'class': 'procedencia', texto: quien }));
+      if (e.texto) z.appendChild(apartado('Qué es', e.texto));
+      z.appendChild(el('p', { 'class': 'botonera' }, [boton('Volver a ' + g.nombre, function () { h.ir({ p: 'entrada', tipo: 'Guía', id: g.id }); }, 'btn borde mini')]));
       app.appendChild(z);
     }
 
@@ -351,7 +382,7 @@
         || { id: '', nombre: '', tipo: 'Producto', familia: '', abv: null, origen: '', elaboracion: '', perfil: '', usos: '', fuente: '', notas: '' };
       var f = { nombre: entrada(g.nombre), tipo: selector([['Producto', 'Producto'], ['Familia', 'Familia']], g.tipo), familia: entrada(g.familia), abv: entrada(g.abv, true),
         origen: el('textarea'), fuente: entrada(g.fuente), elaboracion: el('textarea'), perfil: el('textarea'), usos: el('textarea'), notas: el('textarea') };
-      ['origen', 'elaboracion', 'perfil', 'usos', 'notas'].forEach(function (k) { f[k].value = g[k]; });
+      ['origen', 'elaboracion', 'perfil', 'usos', 'notas'].forEach(function (k) { f[k].value = g[k] || ''; });
       var guardar = el('button', { 'class': 'btn', type: 'submit', texto: 'Guardar' });
       var form = el('form', { 'class': 'formulario' }, [el('h2', { texto: g.id ? 'Editar' : 'Crear entrada' }),
         campo('Nombre', f.nombre), el('div', { 'class': 'dos' }, [campo('Tipo', f.tipo), campo('Familia', f.familia), campo('Grado (% vol)', f.abv)]), campo('Origen e historia', f.origen),
@@ -362,6 +393,7 @@
         var d = { id: g.id };
         ['nombre', 'tipo', 'familia', 'origen', 'fuente', 'elaboracion', 'perfil', 'usos', 'notas'].forEach(function (k) { d[k] = f[k].value.trim(); });
         d.abv = num(f.abv);
+        if (ejemplosDe(g).length) d.ejemplos = ejemplosDe(g);
         if (!d.nombre) { h.avisar('Ponga un nombre.'); return; }
         if (d.fuente && !/^https?:\/\//.test(d.fuente)) { h.avisar('La fuente tiene que empezar por https://'); return; }
         guardar.disabled = true;
@@ -477,7 +509,7 @@
     }
 
     return {
-      inicio: inicio, calculadoras: calculadoras, planificar: planificar, guia: guia, entradaGuia: entradaGuia, editarEntrada: editarEntrada,
+      inicio: inicio, calculadoras: calculadoras, planificar: planificar, guia: guia, entradaGuia: entradaGuia, referenciaGuia: referenciaGuia, editarEntrada: editarEntrada,
       higiene: higiene, ofertas: ofertas, editorEquipo: editorEquipo, textoEquipo: textoEquipo, servicio: servicio, cerrarServicio: cerrarServicio
     };
   };

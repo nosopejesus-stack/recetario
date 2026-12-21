@@ -124,6 +124,15 @@
     }
   }
 
+  // Los textos y botellas de la guía vienen con la app; una ficha editada por el dueño (ya con sus ejemplos en la base) manda sobre ellos.
+  async function tablaGuia(orden) {
+    var textos = global.GUIA_TEXTOS || {};
+    return (await tabla('guia', orden)).map(function (g) {
+      var t = g.tipo === 'Familia' && !(g.ejemplos || []).length && textos[g.nombre];
+      return t ? Object.assign({}, g, t) : g;
+    });
+  }
+
   async function todas() {
     var filas = await tabla('recetas', 'creado.asc,id.asc');
     filas.forEach(function (f) { rutas[f.id] = f.foto; });
@@ -134,7 +143,7 @@
     // Una cuenta que no esté autorizada recibe cero filas: se avisa en vez de enseñar un libro vacío.
     var rol = await rpc('mi_rol');
     var partes = await Promise.all([todas(), rol === 'propietario' ? tabla('ingredientes', 'nombre.asc,id.asc') : rpc('insumos_equipo'), tabla('vinculos', 'clave.asc'), tabla('lotes', 'id.asc'),
-      tabla('guia', 'nombre.asc,id.asc'), tabla('ofertas', 'creado.asc,id.asc'), tabla('higiene', 'momento.desc,id.desc')]);
+      tablaGuia('nombre.asc,id.asc'), tabla('ofertas', 'creado.asc,id.asc'), tabla('higiene', 'momento.desc,id.desc')]);
     var registros = partes[0];
     var huella = JSON.stringify([registros.map(function (r) { return [r.id, r.actualizado, r.foto]; }),
       partes[1].map(function (i) { return [i.id, i.actualizado]; }), partes[2], partes[3].length,
@@ -320,7 +329,7 @@
     exportar: async function () {
       return { fecha: new Date().toISOString(), recetas: await todas(), ingredientes: await tabla('ingredientes', 'nombre.asc'),
         vinculos: await tabla('vinculos', 'clave.asc'), lotes: await tabla('lotes', 'id.asc'),
-        guia: await tabla('guia', 'nombre.asc'), ofertas: await tabla('ofertas', 'creado.asc'), higiene: await tabla('higiene', 'momento.asc') };
+        guia: await tablaGuia('nombre.asc'), ofertas: await tabla('ofertas', 'creado.asc'), higiene: await tabla('higiene', 'momento.asc') };
     },
     haySesion: function () { return !!sesion(); },
     apuntarAcceso: function (accion, detalle) {

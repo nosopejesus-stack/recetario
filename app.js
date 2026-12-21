@@ -110,7 +110,7 @@
         onclick: function () { filtro = ''; texto = ''; ir({ p: 'lista', tipo: s[0] }); }
       }));
     });
-    [['Guía', 'guia', ['guia', 'entrada', 'editarEntrada']], ['Taller', 'taller', ['taller', 'calculadoras', 'planificar', 'ofertas', 'insumos', 'insumo', 'higiene']]].forEach(function (s) {
+    [['Guía', 'guia', ['guia', 'entrada', 'referencia', 'editarEntrada']], ['Taller', 'taller', ['taller', 'calculadoras', 'planificar', 'ofertas', 'insumos', 'insumo', 'higiene']]].forEach(function (s) {
       nav.appendChild(el('button', {
         texto: s[0], 'aria-current': String(s[2].indexOf(vista.p) >= 0),
         onclick: function () { ir({ p: s[1], tipo: s[0] }); }
@@ -136,6 +136,7 @@
       if (g) apuntar('guia', g.nombre);
       return tal.entradaGuia(app, vista);
     }
+    if (vista.p === 'referencia') return tal.referenciaGuia(app, vista);
     if (vista.p === 'editarEntrada') return tal.editarEntrada(app, vista);
     if (vista.p === 'insumos') return lab.listaInsumos(app);
     if (vista.p === 'insumo') return lab.editarInsumo(app, vista);

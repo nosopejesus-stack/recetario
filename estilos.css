@@ -642,3 +642,23 @@ ol li>div{min-width:0}
 /* una palabra larguísima escrita por el usuario salta de línea en vez de salirse */
 body{overflow-wrap:break-word}
 .servicio-linea,.servicio-paso,.cocina .paso,.texto,#aviso{min-width:0;overflow-wrap:anywhere}
+/* guía: botellas y vinos de referencia */
+.referencias{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;max-width:560px}
+.referencia{display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px;border:3px solid var(--tinta);border-radius:16px;background:#fff;box-shadow:3px 3px 0 var(--tinta);text-align:left;color:var(--tinta)}
+.referencia img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#fff;border-radius:8px;margin-bottom:6px}
+.referencia b{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.referencia span{font-size:12.5px;line-height:1.35;color:var(--tinta-3);overflow-wrap:anywhere}
+.foto-referencia{margin:14px 0 4px;max-width:360px}
+.foto-referencia img{width:100%;max-height:480px;object-fit:contain;background:#fff;border:3px solid var(--tinta);border-radius:16px}
+.foto-referencia figcaption{margin-top:6px;font-size:12px;color:var(--tinta-3);overflow-wrap:anywhere}
+/* guía: ficha de lectura */
+.guia-ficha .apartado{max-width:760px;margin:18px 0 0;padding:20px 22px 22px;background:#fff;border:3px solid var(--tinta);border-radius:20px;box-shadow:4px 4px 0 var(--tinta)}
+.guia-ficha .apartado h3{margin:0 0 10px;font-size:22px;line-height:1.15;color:var(--rojo)}
+.guia-ficha .apartado .texto{max-width:none;padding-top:0;font-size:16.5px;line-height:1.75;text-align:left;hyphens:auto}
+.guia-ficha .apartado .texto+.texto{margin-top:12px}
+.guia-ficha>h3{margin-top:30px}
+.guia-ficha .procedencia{margin:6px 0 0;font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--tinta-3)}
+@media (max-width:600px){.guia-ficha .apartado{padding:16px 16px 18px;border-radius:16px;box-shadow:3px 3px 0 var(--tinta)}.guia-ficha .apartado .texto{font-size:16px}}
+.referencia .sin-foto{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:3/4;margin-bottom:6px;border-radius:8px;background:var(--papel,#f4f1ea);font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--tinta-3)}
+.insumo .resumen{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.guia-ficha>.referencias{margin-bottom:28px}
