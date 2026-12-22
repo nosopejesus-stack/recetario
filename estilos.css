@@ -682,3 +682,112 @@ body{overflow-wrap:break-word}
   .pone.extra{grid-template-columns:minmax(0,1fr) 76px}
   .pone.extra>input:first-child{grid-column:1/-1}
 }
+
+/* ===== azul marino satinado (22/12/2026): solo cambia el color. Fondo azul oscuro, letras blancas, sin rojo y sin personaje ===== */
+:root{color-scheme:dark;--fondo:#0b1626;--tinta:#f2f5fa;--tinta-2:#c9d2e0;--tinta-3:#9eabc0;
+  --rojo:#1f3761;--rojo-hondo:#0b1626;--rojo-luz:#bccde7;--azul:#1f3761;--gris:#13243d;--amarillo:#1f3761;
+  --linea:rgba(255,255,255,.12);--linea-2:rgba(255,255,255,.28);--velo:rgba(255,255,255,.04);--campo:#0f1e34;--placa:#13243d;
+  --papel:#16294a;--plata:#bccde7;--sup:#12233c;--marino:#0b1626;--borde:rgba(255,255,255,.22);--sombra-c:#050b15;
+  --satin:linear-gradient(150deg,#243f6b 0%,#1a3054 45%,#132541 100%)}
+html{background:var(--marino);scrollbar-color:#2a4470 transparent}
+body{background:linear-gradient(165deg,#132744 0%,#0c1a2e 38%,#09131f 100%) fixed;color:var(--tinta);caret-color:var(--plata)}
+::selection{background:#2c4b7e;color:#fff}
+option{background:#0f1e34;color:var(--tinta)}
+:focus-visible{outline-color:var(--plata)}
+.marca{visibility:hidden}
+
+/* cabecera */
+header{background:#0b1626;color:var(--tinta);border-bottom-color:var(--borde)}
+header nav button,header .enlace{color:var(--tinta-2)}
+header nav button[aria-current="true"]{color:#fff}
+header nav button[aria-current="true"]::after{background:var(--plata)}
+header .btn,header .btn.claro{background:var(--tinta);color:var(--marino)}
+
+/* botones */
+.btn,.btn.claro{background:#1f3761;color:#fff}
+.btn:hover,.btn.claro:hover,.btn:active{background:#294777}
+.btn.borde{background:transparent;color:var(--tinta);box-shadow:inset 0 0 0 2.5px var(--borde)}
+.btn.borde:hover{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 2.5px var(--borde)}
+.grande{background:var(--tinta);color:var(--marino)}
+.redo{background:#1f3761;color:#fff}
+
+/* portadas con color */
+.hero,.hero.azul,.portadilla,.cocina,.cocina.fin,.portada.alta{background-color:#1a3054;background-image:radial-gradient(rgba(0,0,0,.12) 1.2px,transparent 1.4px),var(--satin);background-size:7px 7px,auto}
+.hero h1,.hero.azul h1,.cocina.fin h1{text-shadow:3px 3px 0 var(--sombra-c)}
+.rayas{background:repeating-linear-gradient(115deg,#1a3054 0 14px,#c9d6ea 14px 28px)}
+.cinta{background-color:#1a3054;background-image:radial-gradient(rgba(0,0,0,.12) 1.2px,transparent 1.4px),var(--satin);background-size:7px 7px,auto;border-image:repeating-linear-gradient(115deg,#1a3054 0 14px,#c9d6ea 14px 28px) 11}
+
+/* buscador y pastillas */
+.buscar{background:#0f1e34;border-color:var(--borde);box-shadow:4px 4px 0 var(--sombra-c)}
+.buscar:focus-within{border-color:var(--plata);box-shadow:4px 4px 0 var(--sombra-c)}
+.buscar input{color:var(--tinta)}
+.pildoras button,.pildoras button:hover{color:var(--tinta);box-shadow:inset 0 0 0 2.5px var(--borde)}
+.pildoras button[aria-pressed="true"]{color:var(--marino);background:var(--tinta);box-shadow:none}
+
+/* tarjetas */
+.car{border-color:var(--borde);background:var(--sup);box-shadow:4px 4px 0 var(--sombra-c)}
+.tarjeta{background:var(--sup);color:var(--tinta)}
+.lamina.sin-foto,.cabecera.sin-foto{background:radial-gradient(circle at var(--luz-x,30%) var(--luz-y,20%),#33568f,transparent 70%),#1a3054}
+.lamina.sin-foto::before,.cabecera.sin-foto::before{color:rgba(255,255,255,.16)}
+.rotulo{border-top-color:var(--borde)}
+.num,.chip{border-color:var(--borde);background:#0b1626;color:var(--tinta)}
+.mas{background:var(--marino);color:#fff;border-color:var(--tinta)}
+.mas.on{background:var(--tinta);color:var(--marino)}
+
+/* ficha */
+.redondo{background:#0b1626;border-color:var(--borde);box-shadow:3px 3px 0 var(--sombra-c);color:#fff}
+.redondo.corazon{color:var(--plata)}
+.titulo-ficha{background-color:#1a3054;background-image:radial-gradient(rgba(0,0,0,.12) 1.2px,transparent 1.4px),var(--satin);background-size:7px 7px,auto;color:#fff;border-color:var(--borde);box-shadow:5px 5px 0 var(--sombra-c)}
+.ficha h3,.panel h3,.formulario h3{border-bottom-color:var(--linea-2)}
+.ing,.lin{border-bottom-color:rgba(255,255,255,.16)}
+.ing i{border-color:rgba(255,255,255,.55)}
+.ing b{color:var(--plata)}
+.ing.ok i{background:var(--plata);border-color:var(--plata);color:var(--marino)}
+ol li::before{color:var(--plata)}
+.alerta{color:#fff;background:#1f3761;box-shadow:inset 0 0 0 2.5px var(--borde)}
+.chapa,.produccion{border-color:var(--borde)}
+.chapa.alergia{background:#1f3761}
+.produccion h4{color:var(--plata)}
+.porques .nunca{color:#fff}
+.porques .nuncas li::before{color:var(--plata)}
+
+/* barra inferior y avisos */
+#abajo{background:#1a3054;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.14)}
+#abajo button{color:var(--tinta-2)}
+#abajo button[aria-current="true"]{background:var(--tinta);color:var(--marino)}
+#abajo sup{background:var(--plata);color:var(--marino)}
+.deshacer{background:#16294a;border-color:var(--borde);box-shadow:4px 4px 0 var(--sombra-c);color:var(--tinta)}
+.deshacer button{color:var(--plata)}
+#aviso{background:#1f3761;color:#fff}
+.barra{background:rgba(9,19,33,.96)}
+
+/* montaje paso a paso */
+.cocina .med{background:var(--tinta);color:var(--marino)}
+.cocina .med b{color:#1f3761}
+.cocina .abajo button{background:var(--tinta);color:var(--marino)}
+.cocina .abajo .atras{background:rgba(255,255,255,.16);color:#fff}
+.cocina.fin .grande{background:var(--tinta);color:var(--marino)}
+
+/* servicio, acceso, guía y taller */
+.servicio{background:#08111e;color:#fff}
+.servicio .btn:not(.borde){background:var(--tinta);color:var(--marino)}
+.servicio-dato{color:var(--plata)}
+.acceso input{color:var(--tinta);background:#0f1e34;-webkit-text-fill-color:var(--tinta);caret-color:var(--tinta);box-shadow:inset 0 0 0 3px var(--borde)}
+.acceso input::placeholder{color:var(--tinta-3);-webkit-text-fill-color:var(--tinta-3)}
+.acceso input:-webkit-autofill{-webkit-box-shadow:inset 0 0 0 100px #0f1e34;-webkit-text-fill-color:var(--tinta)}
+.acceso .btn.claro{background:var(--tinta);color:var(--marino)}
+.acceso .btn.borde{background:transparent;color:#fff}
+.referencia{background:var(--sup);border-color:var(--borde);box-shadow:3px 3px 0 var(--sombra-c);color:var(--tinta)}
+.foto-referencia img{border-color:var(--borde)}
+.guia-ficha .apartado{background:var(--sup);border-color:var(--borde);box-shadow:4px 4px 0 var(--sombra-c)}
+.guia-ficha .apartado h3{color:var(--plata)}
+@media (max-width:600px){.guia-ficha .apartado{box-shadow:3px 3px 0 var(--sombra-c)}}
+.referencia .sin-foto{background:#16294a}
+.dosis.cambia b{background:#1f3761;color:#fff}
+
+/* el PDF sigue saliendo en papel blanco, con tinta azul marino en vez de roja */
+@media print{
+  :root{color-scheme:light;--tinta:#17161a;--tinta-2:#4b4850;--tinta-3:#6b676f;--linea:rgba(23,22,26,.16);--linea-2:rgba(23,22,26,.4);--plata:#1f3761}
+  html,body{background:#fff}
+  .impresion ol li::before{color:#1f3761}
+}

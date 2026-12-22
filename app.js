@@ -155,8 +155,7 @@
     entrada.addEventListener('input', function () { texto = entrada.value; contenido(zona, seccion); });
     app.appendChild(el('section', { 'class': 'hero' + (carta ? '' : ' azul') }, [el('div', { 'class': 'estrecho' }, [
       el('h1', { texto: carta ? '¿Qué montamos hoy?' : seccion[1] }),
-      carta ? null : el('p', { texto: cuantas(seccion[0]) }),
-      carta ? el('img', { 'class': 'mascota', src: 'fotos/gnomo-libro.jpg' + VER, alt: '' }) : null
+      carta ? null : el('p', { texto: cuantas(seccion[0]) })
     ])]));
     app.appendChild(el('div', { 'class': 'rayas' }));
     app.appendChild(el('div', { 'class': 'buscar' }, [entrada]));
@@ -194,9 +193,9 @@
     }));
   }
 
-  // La marca es el gnomo con su libro, sin nombre.
+  // Sin personaje: la portada de acceso va sin imagen.
   function titulo() {
-    return el('h1', { 'class': 'logo-titulo' }, [el('img', { src: 'fotos/gnomo-suelto.png' + VER, alt: 'Recetario', 'class': 'gnomo-acceso' })]);
+    return el('div', { 'class': 'logo-titulo' });
   }
 
   function normal(t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
