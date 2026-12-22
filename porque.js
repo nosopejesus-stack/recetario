@@ -31,7 +31,7 @@
     'Las micelas de caseína tienen carga negativa y se repelen. Cuando el pH baja hasta unos 4,6 pierden la carga, se juntan y forman una red. Esa red atrapa color, tanino y partículas, y el líquido sale limpio. El suero, que no cuaja, se queda y le da esa boca redonda y sedosa.\n\nCómo hacerlo: vierte el cóctel en hilo sobre el lácteo, remueve muy suave, deja reposar en frío y cuela sin tocar. Lo primero que sale turbio vuelve a pasar por los mismos grumos.',
     ['Echar la leche sobre el cóctel: se corta en grumos pequeños y filtra mal.', 'Batir o remover fuerte cuando ya ha cuajado: rompes la red y enturbias.', 'Apretar la tela o el papel para ir más deprisa.', 'Olvidar declarar «leche»: sigue ahí aunque no se vea.'],
     '', function (todo) { return CLARIFICA.test(todo); });
-  regla('ip', 'agar', 'Agar-agar',
+  regla('ip', '\\bagar', 'Agar-agar',
     'Es un polisacárido de algas rojas. Solo se hidrata cerca de la ebullición y gelifica al bajar de unos 35-40 °C. Forma una red: si estás clarificando, retiene la pulpa y al romperla suelta el líquido limpio; si estás espesando, te deja un gel firme que aguanta el frío.',
     ['Echarlo sin hervir: no se hidrata y no cuaja.', 'Verter el zumo muy frío sobre el agar caliente: cuaja a grumos antes de mezclarse.', 'Pesarlo a ojo: va en décimas de gramo.', 'Apretar el gel roto para sacar más cuando clarificas: sale turbio.']);
   regla('ip', 'pectinasa|pectinex', 'Pectinasa',
@@ -43,7 +43,7 @@
   regla('p', 'superbag|papel de pescado|filtro de cafe|por papel|tela', 'Filtrar al clarificar',
     'Aquí la paciencia es la técnica. El poso que se va formando es el verdadero filtro: por eso las primeras gotas turbias se devuelven y a partir de ahí sale limpio.',
     ['Apretar o retorcer la tela: empujas partículas finas.', 'Mover el colador mientras gotea.', 'Tirar el primer filtrado turbio en vez de devolverlo.'],
-    '', function (todo) { return CLARIFICA.test(todo) || /agar/.test(todo); });
+    '', function (todo) { return CLARIFICA.test(todo) || /\bagar/.test(todo); });
   regla('p', 'apretando', 'Colar apretando',
     'Cuando lo que quieres es sacar todo el jugo de la pulpa, y no clarificar, apretar es lo correcto: ganas rendimiento y sabor.',
     ['Apretar si lo que buscas es un líquido transparente: para eso va otro filtrado sin presión.']);

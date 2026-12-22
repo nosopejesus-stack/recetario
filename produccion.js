@@ -110,7 +110,7 @@
     { id: 'agar', grupo: 2, nombre: 'Clarificar con agar', tanda: 800, sale: 'ml', metodo: 'Clarificación rápida con agar',
       roles: [{ c: 'zumo', n: 'Zumo o líquido turbio', u: 'g', base: true, liq: true, resto: true, re: /zumo|pure|pulpa/ },
         { c: 'agua', n: 'Agua para hervir el agar', u: 'ml', k: 0.25, rg: [0.18, 0.35], liq: true, re: /^agua(?! de )/, suave: true, poco: 'Con tan poca agua el agar se agarra y no se hidrata.', mucho: 'Más agua de la necesaria: el zumo sale lavado.' },
-        { c: 'agar', n: 'Agar-agar', u: 'g', k: function (r) { return 0.002 * (r.zumo + r.agua); }, rg: function (v) { var t = v.zumo + v.agua; return [0.0015 * t, 0.0025 * t]; }, re: /agar/,
+        { c: 'agar', n: 'Agar-agar', u: 'g', k: function (r) { return 0.002 * (r.zumo + r.agua); }, rg: function (v) { var t = v.zumo + v.agua; return [0.0015 * t, 0.0025 * t]; }, re: /\bagar/,
           poco: 'Con menos de 0,2 % el gel no atrapa la pulpa.', mucho: 'Con 0,2 % del peso total basta.' }],
       esperado: function (v) { var t = v.zumo + v.agua; return [t * 0.68, t * 0.82]; },
       pasos: ['Pese el agar en báscula de 0,1 g: 0,2 % del peso total.', 'Mézclelo en frío con el agua y hierva 2 minutos sin dejar de remover.', 'Fuera del fuego, eche el zumo a temperatura ambiente poco a poco. La mezcla no puede bajar de 35-40 °C o cuajará a grumos.', 'Cuaje sobre agua con hielo, sin moverlo.', 'Rompa el gel con varilla en trozos, no en puré, y cuélguelo en tela fina.', 'Deje gotear sin apretar. Lo turbio del principio vuelve a la tela.'],
@@ -188,7 +188,7 @@
 
     { id: 'gel', grupo: 4, nombre: 'Gel fluido (gotas, biberón)', tanda: 200, sale: 'ml',
       roles: [{ c: 'liquido', n: 'Líquido', u: 'ml', base: true, liq: true, resto: true, re: /^$/ },
-        { c: 'agar', n: 'Agar-agar', u: 'g', k: 0.01, rg: [0.006, 0.0125], re: /agar/, poco: 'Quedará salsa, no gel.', mucho: 'Pasado el 1,2 % queda duro y granulado al triturar.' }],
+        { c: 'agar', n: 'Agar-agar', u: 'g', k: 0.01, rg: [0.006, 0.0125], re: /\bagar/, poco: 'Quedará salsa, no gel.', mucho: 'Pasado el 1,2 % queda duro y granulado al triturar.' }],
       pasos: ['Bata el agar en el líquido frío para que no haga grumos.', 'Hierva 1-2 minutos removiendo. Si es muy ácido, hierva el agar en agua y añada el ácido fuera del fuego.', 'Cuaje en nevera hasta que esté firme.', 'Triture hasta que quede liso y brillante.', 'Si está duro, aligere con un poco de líquido. Cuele y llene el biberón.'],
       control: '1 % · hervor 1-2 min · triturar en frío', guarda: 'Nevera, en biberón. Suelta agua con los días: vuelva a triturar.' },
 
@@ -385,14 +385,14 @@
   function reconocer(r, leer) {
     var nombre = normal(r.nombre), ing = normal(String(r.ingredientes || '').replace(/\n/g, ' | ')), pasos = normal(r.pasos), id = 'otra';
     var tiene = function (re) { return re.test(ing); };
-    if (/prebatch|premix/.test(nombre) && tiene(/agar/) || /esfer/.test(nombre) && !tiene(/gluconolact|calcio|calcic/)) id = 'otra';
-    else if (/prebatch|premix|^base /.test(nombre) && !tiene(/agar|leche/)) id = tiene(/(^|\| )[\d.,]+ (ml|l) agua( mineral| potable)?( \||$| \()/) && !/carbonat/.test(pasos) ? 'prebatch' : 'otra';
+    if (/prebatch|premix/.test(nombre) && tiene(/\bagar/) || /esfer/.test(nombre) && !tiene(/gluconolact|calcio|calcic/)) id = 'otra';
+    else if (/prebatch|premix|^base /.test(nombre) && !tiene(/\bagar|leche/)) id = tiene(/(^|\| )[\d.,]+ (ml|l) agua( mineral| potable)?( \||$| \()/) && !/carbonat/.test(pasos) ? 'prebatch' : 'otra';
     else if (/super ?juice/.test(nombre)) id = /limon/.test(nombre) ? 'superlimon' : 'superlima';
     else if (/espuma/.test(nombre)) id = 'espuma';
     else if (/esfer/.test(nombre)) id = 'esferas';
     else if (tiene(/lecitina/)) id = 'aire';
     else if (tiene(/pectinasa|pectinex/)) id = 'enzima';
-    else if (tiene(/agar/)) id = /tritur[^.]*(gel|liso)|biberon/.test(pasos) ? 'gel' : 'agar';
+    else if (tiene(/\bagar/)) id = /tritur[^.]*(gel|liso)|biberon/.test(pasos) ? 'gel' : 'agar';
     else if (/milk ?(punch|wash)|lavado con leche/.test(nombre + ' ' + (tiene(/leche/) ? pasos : ''))) id = tiene(/yog/) ? 'otra' : 'milkpunch';
     else if (/tintura|bitter/.test(nombre)) id = 'tintura';
     else if (/oleo/.test(nombre)) id = 'oleo';
