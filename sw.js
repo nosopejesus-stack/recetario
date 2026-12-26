@@ -66,8 +66,10 @@ self.addEventListener('fetch', function (e) {
   // Si el servidor la niega, se borra la copia guardada.
   if (/\/storage\/v1\/object\/authenticated\/fotos\//.test(u.pathname)) {
     e.respondWith(fetch(p).then(function (r) {
-      if (r.ok) { var copia = r.clone(); caches.open(FOTOS).then(function (c) { c.put(p, copia); }); }
-      else if ([401, 403, 404].indexOf(r.status) >= 0) caches.open(FOTOS).then(function (c) { c.delete(p); });
+      if (r.ok) { var copia = r.clone(); e.waitUntil(caches.open(FOTOS).then(function (c) { return c.put(p, copia); })); }
+      else if (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) {
+        e.waitUntil(caches.open(FOTOS).then(function (c) { return c.delete(p, { ignoreVary: true }); }));
+      }
       return r;
     }, function () { return caches.match(p).then(function (g) { return g || Response.error(); }); }));
   }

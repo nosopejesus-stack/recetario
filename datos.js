@@ -296,12 +296,12 @@
   function historial(id) {
     return api('/rest/v1/historial?select=id,momento:fecha,ficha&receta_id=eq.' + encodeURIComponent(id) + '&order=id.desc&limit=30');
   }
-  // «Secreta» no se recupera del historial: una versión vieja nunca vuelve visible una receta secreta.
+  // Al recuperar, «Secreta» se queda en lo más estricto: si una de las dos versiones lo era, sigue siéndolo.
   async function recuperar(id, version, base, secretaActual) {
     var f = version.ficha || {}, d = {};
     CAMPOS.concat(['rinde', 'rinde_unidad', 'origen', 'autor', 'enlace', 'trabajo_min', 'espera_min', 'equipo', 'secreta']).forEach(function (c) { d[c] = f[c]; });
     d.id = id;
-    d.secreta = secretaActual === true;
+    d.secreta = secretaActual === true || f.secreta === true;
     return guardar(d, base, false);
   }
 
