@@ -543,7 +543,7 @@
             el('button', { 'class': 'btn borde mini', type: 'button', texto: 'Recuperar', onclick: function (ev) {
               if (!window.confirm('¿Volver a la versión del ' + cuando + '? La actual queda guardada en esta misma lista.')) return;
               ev.target.disabled = true;
-              llamar('recuperar', r.id, x.v, r.actualizado).then(function (res) { sustituir(res.registro); avisar('Versión recuperada.'); pintar(); }, function (e) {
+              llamar('recuperar', r.id, x.v, r.actualizado, r.secreta === true).then(function (res) { sustituir(res.registro); avisar('Versión recuperada.'); pintar(); }, function (e) {
                 ev.target.disabled = false;
                 if (e && e.codigo === 'conflicto') avisar('La ficha acaba de cambiar en otro aparato: vuelva a abrirla y repita.', true); else fallo(e);
               });

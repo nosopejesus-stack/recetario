@@ -114,6 +114,9 @@
       var otra = sesion();
       if (vigente(otra) && otra.refresh_token !== s.refresh_token) return otra.access_token;
       guardarSesion(null);
+      // Sesión rechazada por el servidor: no queda nada privado en el aparato.
+      await borrarCopias();
+      if (global.caches) await global.caches.delete('recetario-fotos').catch(function () {});
       throw error('La sesión ha caducado. Entre de nuevo.', 'sesion');
     }
   }
@@ -214,8 +217,10 @@
   async function fotosDeEsta() {
     var quien = claveCopia();
     try {
-      if (global.caches && global.localStorage.getItem('recetario.fotosDe') !== quien) {
-        await global.caches.delete('recetario-fotos');
+      if (global.localStorage.getItem('recetario.fotosDe') !== quien) {
+        // Otra cuenta en este aparato: fuera las fichas y fotos guardadas de la anterior.
+        await borrarCopias();
+        if (global.caches) await global.caches.delete('recetario-fotos');
         global.localStorage.setItem('recetario.fotosDe', quien);
       }
     } catch (e) { /* sin almacén */ }
@@ -291,10 +296,12 @@
   function historial(id) {
     return api('/rest/v1/historial?select=id,momento:fecha,ficha&receta_id=eq.' + encodeURIComponent(id) + '&order=id.desc&limit=30');
   }
-  async function recuperar(id, version, base) {
+  // «Secreta» no se recupera del historial: una versión vieja nunca vuelve visible una receta secreta.
+  async function recuperar(id, version, base, secretaActual) {
     var f = version.ficha || {}, d = {};
     CAMPOS.concat(['rinde', 'rinde_unidad', 'origen', 'autor', 'enlace', 'trabajo_min', 'espera_min', 'equipo', 'secreta']).forEach(function (c) { d[c] = f[c]; });
     d.id = id;
+    d.secreta = secretaActual === true;
     return guardar(d, base, false);
   }
 

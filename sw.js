@@ -62,6 +62,13 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') { e.respondWith(primeroGuardado(p, LETRAS)); return; }
-  // Fotos privadas de la base: la ruta lleva la hora de subida, así que una ruta nunca cambia de foto.
-  if (/\/storage\/v1\/object\/authenticated\/fotos\//.test(u.pathname)) { e.respondWith(primeroGuardado(p, FOTOS)); }
+  // Fotos privadas de la base: primero la red, que comprueba el permiso; la guardada solo si no hay conexión.
+  // Si el servidor la niega, se borra la copia guardada.
+  if (/\/storage\/v1\/object\/authenticated\/fotos\//.test(u.pathname)) {
+    e.respondWith(fetch(p).then(function (r) {
+      if (r.ok) { var copia = r.clone(); caches.open(FOTOS).then(function (c) { c.put(p, copia); }); }
+      else if ([401, 403, 404].indexOf(r.status) >= 0) caches.open(FOTOS).then(function (c) { c.delete(p); });
+      return r;
+    }, function () { return caches.match(p).then(function (g) { return g || Response.error(); }); }));
+  }
 });
