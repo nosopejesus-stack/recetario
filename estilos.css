@@ -951,3 +951,91 @@ ol li::before{font:700 17px var(--sans);color:var(--plata)}
 }
 @media (max-width:360px){.atajos{gap:6px;padding:0 12px}.atajos button{padding:8px 10px}.fila-receta b{font-size:17px}}
 @media print{#sinred,.segmentos,.atajos{display:none!important}}
+
+/* ===== Estilo Crouton (27/12/2026): letra redonda Nunito, títulos gruesos, iconos en círculo, mucho aire.
+   Sobre el azul marino de siempre, más hondo, con un solo acento azul hielo y un brillo suave. Sin colores chillones. */
+:root{--sans:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;--display:var(--sans);--mono:var(--sans);
+  --hondo:#08111f;--sup:#0f1b30;--placa:#14223b;--campo:#0d1829;--linea:rgba(160,190,235,.12);--linea-2:rgba(160,190,235,.26);
+  --acento:#4aa3ff;--acento-2:#9cceff;--acento-g:linear-gradient(140deg,#6ab8ff 0%,#3a8cf5 100%);
+  --brillo:0 8px 26px rgba(74,163,255,.32);--suave:0 10px 30px rgba(0,0,0,.35);--r:18px}
+body{font-family:var(--sans);font-weight:500;background:radial-gradient(1100px 460px at 50% -8%,rgba(74,163,255,.13),transparent 62%) no-repeat,var(--hondo)}
+h1,h2,h3,h4,.cabecera h1,main>h2,.formulario>h2,.titulo-ficha h1,.titular h1,.portadilla h1,.servicio h1{font-family:var(--sans);font-weight:900;letter-spacing:-.015em}
+header{background:rgba(8,17,31,.78);border-bottom:1px solid var(--linea)}
+.marca{font:900 20px var(--sans)}
+.marca::before{background:var(--acento-g);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* titular centrado y aireado, como la portada de funciones */
+.titular{padding:30px 20px 8px;text-align:center}
+.titular h1{font-size:34px}
+.titular p{font-size:16px;color:#94a4bf}
+.titular .atras{display:flex;margin:-10px auto 6px 0}
+.buscar{border-radius:99px;background:var(--campo);border:1px solid var(--linea-2);box-shadow:var(--suave)}
+.buscar:focus-within{border-color:var(--acento);box-shadow:0 0 0 4px rgba(74,163,255,.18)}
+.buscar input{padding:0 22px}
+
+/* atajos: cifra en círculo azul, nombre debajo */
+.atajos{gap:12px;margin-top:20px}
+.atajos button{align-items:center;text-align:center;gap:8px;min-height:112px;padding:16px 8px;border:1px solid var(--linea);border-radius:var(--r);background:var(--sup);box-shadow:var(--suave)}
+.atajos b{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;font:800 20px var(--sans);color:#fff;background:var(--acento-g);box-shadow:var(--brillo)}
+.atajos span{font-weight:700;font-size:14.5px;color:var(--tinta)}
+
+/* secciones */
+.segmentos{background:rgba(8,17,31,.82)}
+.segmentos button{font-weight:700;color:#a9b7cd}
+.segmentos button[aria-current="true"]{color:#fff;background:var(--acento-g);box-shadow:var(--brillo)}
+.pildoras button[aria-pressed="true"]{color:#fff!important;background:var(--acento-g)!important;box-shadow:var(--brillo)!important}
+
+/* filas de la carta: número en círculo */
+.filas{border-top:0;display:grid;gap:10px}
+.fila-receta{padding:4px 8px 4px 12px;border:1px solid var(--linea);border-radius:var(--r);background:var(--sup);box-shadow:var(--suave)}
+.fila-receta .n{width:40px;height:40px;border-radius:50%;font:800 15px/40px var(--sans);color:#fff;background:var(--acento-g);box-shadow:var(--brillo)}
+.fila-receta .n.tipo{color:var(--acento-2);background:var(--placa);box-shadow:inset 0 0 0 1px var(--linea-2)}
+.fila-receta b{font-weight:800}
+.fila-receta small{color:#8e9db6}
+.fila-receta .mas{border-radius:50%;border:1px solid var(--linea-2);color:var(--acento-2)}
+.fila-receta .mas.on{color:#fff;background:var(--acento-g);border-color:transparent;box-shadow:var(--brillo)}
+h2.grupo{color:var(--acento-2)}
+
+/* pestañas: la activa con icono en círculo azul */
+#abajo{background:rgba(8,17,31,.9);box-shadow:0 -1px 0 var(--linea)}
+#abajo button{font:700 12px var(--sans);color:#7f8faa}
+#abajo .ico{width:24px;height:24px;background:#7f8faa}
+#abajo button[aria-current="true"]{color:#fff}
+#abajo button[aria-current="true"]::before{content:"";position:absolute;top:5px;left:50%;width:42px;height:32px;margin-left:-21px;border-radius:99px;background:var(--acento-g);box-shadow:var(--brillo)}
+#abajo button[aria-current="true"] .ico{position:relative;background:#fff}
+#abajo button span{position:relative}
+
+/* tarjetas, paneles y ficha */
+.car,.panel,.produccion,.copas{border:1px solid var(--linea);border-radius:var(--r);background:var(--sup);box-shadow:var(--suave)}
+.panel{box-shadow:var(--suave)}
+.ficha h3,.formulario h3{color:var(--acento-2);font-weight:800;border-bottom-color:var(--linea)}
+.panel h3{font-weight:800}
+.titulo-ficha{text-align:center}
+.titulo-ficha h1{font-weight:900}
+.acciones-ficha .botones{justify-content:center}
+.fila b,.ing b{font-weight:800}
+.copas b{font-weight:900;color:var(--acento-2)}
+ol li::before{font-weight:800;color:var(--acento)}
+.chapa{border-radius:14px;background:var(--sup);border-color:var(--linea-2)}
+.chapa.alergia{border-color:var(--acento)}
+.redondo{background:rgba(8,17,31,.7)}
+
+/* botones */
+.btn,.btn.claro{border-radius:99px;font-weight:800}
+.grande{border-radius:99px;font-weight:800;color:#fff;background:var(--acento-g)!important;box-shadow:var(--brillo)}
+.btn.borde{box-shadow:inset 0 0 0 1px var(--linea-2)}
+.btn.borde:hover{box-shadow:inset 0 0 0 1px var(--acento)}
+.formulario input,.formulario select,.formulario textarea,.panel input,.acceso input{border-radius:14px;background:var(--campo)}
+.formulario input:focus,.formulario select:focus,.formulario textarea:focus,.acceso input:focus{box-shadow:inset 0 0 0 1px var(--acento),0 0 0 4px rgba(74,163,255,.16)}
+
+/* montaje y servicio: el mismo acento, letra grande */
+.cocina,.portada.alta{background:radial-gradient(900px 420px at 50% -10%,rgba(74,163,255,.14),transparent 62%) no-repeat,var(--hondo)!important}
+.cocina .paso{font-weight:800}
+.cocina .abajo button{border-radius:99px;font-weight:800}
+.crono{color:var(--acento-2)}
+.portada.alta .logo-titulo::before{font:900 44px var(--sans);background:var(--acento-g);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (min-width:861px){#abajo{border-radius:99px;background:rgba(12,24,43,.88)}}
+@media (prefers-reduced-motion:no-preference){.fila-receta,.atajos button,.car{transition:transform .2s var(--curva),border-color .2s}
+  .fila-receta:hover,.atajos button:hover,.car:hover{border-color:var(--linea-2);transform:translateY(-1px)}}
+header .btn.mini:not(.borde){color:#fff;background:var(--acento-g);box-shadow:var(--brillo)}
+.redo{border-radius:50%;background:var(--placa);color:var(--acento-2);box-shadow:inset 0 0 0 1px var(--linea-2)}
