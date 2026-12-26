@@ -632,7 +632,8 @@
         pas.forEach(function (l, i) {
           cuerpo.appendChild(el('button', { 'class': 'servicio-paso', type: 'button', texto: (i + 1) + '. ' + l, onclick: function (ev) { ev.currentTarget.classList.toggle('hecho'); } }));
         });
-        if (r.alergenos) cuerpo.appendChild(el('p', { 'class': 'servicio-dato', texto: 'Alérgenos: ' + r.alergenos }));
+        var alg = String(r.alergenos || '').trim();
+        cuerpo.appendChild(el('p', { 'class': 'servicio-dato' + (alg ? '' : ' sin-dato'), texto: 'Alérgenos: ' + (alg || 'sin verificar') }));
       }
       var barra = el('div', { 'class': 'servicio-barra' }, [
         boton('Cerrar', cerrarServicio, 'btn claro'),

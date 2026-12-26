@@ -3,13 +3,29 @@
 (function (global) {
   'use strict';
   global.gnomo = function (h) {
-    var el = h.el, LLAVE = 'gnomo';
-    var estado = {};
-    try { estado = JSON.parse(global.localStorage.getItem(LLAVE)) || {}; } catch (e) { estado = {}; }
-    var turno = estado.turno || {}, fav = estado.fav || {}, hechos = estado.hechos || {}, sacado = {};
+    // Turno, favoritos y contadores van por cuenta: otra persona en el mismo aparato no ve los suyos.
+    var el = h.el, VIEJA = 'gnomo', LLAVE = '', quien = null;
+    var turno = {}, fav = {}, hechos = {}, sacado = {}, recientes = [];
+    function cuenta(correo) {
+      var c = String(correo || '').toLowerCase();
+      if (c === quien) return;
+      quien = c; LLAVE = 'gnomo.' + c;
+      var estado = {};
+      try {
+        var guardado = global.localStorage.getItem(LLAVE);
+        // La primera vez, el dueño hereda lo que había antes sin cuenta.
+        if (!guardado && h.dueno() && global.localStorage.getItem(VIEJA)) {
+          guardado = global.localStorage.getItem(VIEJA);
+          global.localStorage.setItem(LLAVE, guardado);
+          global.localStorage.removeItem(VIEJA);
+        }
+        estado = JSON.parse(guardado) || {};
+      } catch (e) { estado = {}; }
+      turno = estado.turno || {}; fav = estado.fav || {}; hechos = estado.hechos || {}; sacado = {}; recientes = estado.recientes || [];
+    }
     var actual = '', copas = 1, marcados = {}, paso = 0, reloj = null, candado = null, aviso = null, tAviso = null;
 
-    function guardar() { try { global.localStorage.setItem(LLAVE, JSON.stringify({ turno: turno, fav: fav, hechos: hechos })); } catch (e) { /* sin espacio */ } }
+    function guardar() { if (!LLAVE) return; try { global.localStorage.setItem(LLAVE, JSON.stringify({ turno: turno, fav: fav, hechos: hechos, recientes: recientes })); } catch (e) { /* sin espacio */ } }
     function vibra(p) { if (global.navigator.vibrate) global.navigator.vibrate(p || 15); }
     function lineas(t) { return String(t || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean); }
     function normal(t) { return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); }
@@ -32,16 +48,28 @@
 
     // ---------- Turno y favoritos ----------
     function total() { return Object.keys(turno).reduce(function (a, k) { return buscar(k) ? a + turno[k] : a; }, 0); }
+    // Cuatro pestañas fijas, como en las apps de cocina profesionales: lo de servicio a un toque.
+    var PESTANAS = [['carta', 'Carta', ['carta', 'turno', 'favoritos', 'recientes']], ['buscar', 'Buscar', ['buscar']],
+      ['biblioteca', 'Biblioteca', ['lista', 'guia', 'entrada', 'referencia']], ['taller', 'Taller', ['taller', 'calculadoras', 'planificar', 'ofertas', 'insumos', 'insumo', 'higiene']]];
+    function pestana(vista) {
+      if (vista.p === 'ficha') return vista.vuelta ? pestana(vista.vuelta) : 'carta';
+      var x = PESTANAS.filter(function (t) { return t[2].indexOf(vista.p) >= 0; })[0];
+      return x ? x[0] : '';
+    }
     function barra(vista) {
       var nav = global.document.getElementById('abajo');
       nav.textContent = '';
-      nav.hidden = ['ficha', 'editar', 'editarEntrada', 'insumo'].indexOf(vista.p) >= 0;
-      var n = total();
-      [['carta', 'Carta', vista.p === 'lista' && vista.tipo === 'Cóctel'], ['turno', 'Turno', vista.p === 'turno'], ['favoritos', 'Favoritos', vista.p === 'favoritos']].forEach(function (p) {
-        nav.appendChild(el('button', { type: 'button', 'aria-current': String(p[2]), onclick: function () {
-          h.ir(p[0] === 'carta' ? { p: 'lista', tipo: 'Cóctel' } : { p: p[0], tipo: 'Cóctel' });
-        } }, [p[1], p[0] === 'turno' && n ? el('sup', { texto: String(n) }) : null]));
+      nav.hidden = ['editar', 'editarEntrada', 'insumo'].indexOf(vista.p) >= 0;
+      var n = total(), activa = pestana(vista);
+      PESTANAS.forEach(function (t) {
+        nav.appendChild(el('button', { type: 'button', 'aria-current': String(activa === t[0]), onclick: function () {
+          h.ir(t[0] === 'biblioteca' ? { p: 'lista', tipo: h.seccion() } : { p: t[0], tipo: 'Cóctel' });
+        } }, [el('i', { 'class': 'ico ico-' + t[0], 'aria-hidden': 'true' }), el('span', { texto: t[1] }), t[0] === 'carta' && n ? el('sup', { texto: String(n) }) : null]));
       });
+    }
+    function visto(r) {
+      recientes = [r.id].concat(recientes.filter(function (x) { return x !== r.id; })).slice(0, 12);
+      guardar();
     }
     function deshacer(texto, fn) {
       if (aviso) aviso.remove();
@@ -169,13 +197,14 @@
           capa.className = 'cocina fin';
           capa.appendChild(el('h1', { texto: '¡Listo!' }));
           capa.appendChild(el('p', { texto: copas + ' × ' + r.nombre }));
-          if (r.alergenos) capa.appendChild(el('p', { texto: 'Alérgenos: ' + r.alergenos }));
+          capa.appendChild(el('p', { texto: 'Alérgenos: ' + (String(r.alergenos || '').trim() || 'sin verificar') }));
           capa.appendChild(el('button', { type: 'button', 'class': 'grande', texto: 'Volver a la receta', onclick: cerrar }));
           return;
         }
         capa.className = 'cocina';
         capa.appendChild(el('div', { 'class': 'arriba serie' }, [el('button', { type: 'button', texto: '✕ Salir', onclick: cerrar }),
           el('span', { texto: r.nombre + ' · paso ' + (paso + 1) + ' de ' + pasos.length })]));
+        if (paso === 0) capa.appendChild(el('p', { 'class': 'alergia-paso', texto: 'Alérgenos: ' + (String(r.alergenos || '').trim() || 'sin verificar') }));
         capa.appendChild(el('div', { 'class': 'prog' }, pasos.map(function (_, k) { return el('i', { 'class': k <= paso ? 'on' : '' }); })));
         capa.appendChild(el('p', { 'class': 'paso', texto: pasos[paso] }));
         var como = global.detalle.explica(pasos[paso], r);
@@ -238,7 +267,8 @@
 
     return {
       coctel: coctel, barra: barra, botonMas: botonMas, vacio: vacio, turno: pantallaTurno, receta: receta, corazon: corazon,
-      montar: montar, cerrar: cerrar, panelFotos: panelFotos,
+      montar: montar, cerrar: cerrar, panelFotos: panelFotos, cuenta: cuenta, visto: visto, total: total,
+      recientes: function () { return recientes.map(buscar).filter(Boolean); },
       favorito: function (r) { return !!fav[r.id]; }, hechos: function (r) { return hechos[r.id] || 0; }, partes: partes, cantidad: cantidad
     };
   };

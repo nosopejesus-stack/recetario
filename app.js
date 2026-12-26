@@ -95,42 +95,40 @@
   function ir(nueva, sinHistoria) {
     if (sucio && !window.confirm('Hay cambios sin guardar. ¿Salir sin guardar?')) return;
     sucio = false;
+    if (nueva.p !== vista.p && nueva.p !== 'ficha' && vista.p !== 'ficha') texto = '';
     vista = nueva;
     if (!sinHistoria) window.history.pushState(nueva, '');
     pintar();
     window.scrollTo(0, 0);
   }
 
+  var ultimaSeccion = 'Cóctel';
+  // Biblioteca: todas las secciones a un toque, en una fila que se desliza.
+  function segmentos(actual) {
+    return el('nav', { 'class': 'segmentos', 'aria-label': 'Secciones de la biblioteca' }, SECCIONES.map(function (s) {
+      return el('button', { type: 'button', texto: s[1], 'aria-current': String(actual === s[0]), onclick: function () { filtro = ''; texto = ''; ultimaSeccion = s[0]; ir({ p: 'lista', tipo: s[0] }); } });
+    }).concat([el('button', { type: 'button', texto: 'Guía', 'aria-current': String(actual === 'Guía'), onclick: function () { ir({ p: 'guia', tipo: 'Guía' }); } })]));
+  }
   function pintar() {
-    var nav = document.getElementById('nav');
-    nav.textContent = '';
-    SECCIONES.forEach(function (s) {
-      nav.appendChild(el('button', {
-        texto: s[1], 'aria-current': String(vista.p === 'lista' && vista.tipo === s[0]),
-        onclick: function () { filtro = ''; texto = ''; ir({ p: 'lista', tipo: s[0] }); }
-      }));
-    });
-    [['Guía', 'guia', ['guia', 'entrada', 'referencia', 'editarEntrada']], ['Taller', 'taller', ['taller', 'calculadoras', 'planificar', 'ofertas', 'insumos', 'insumo', 'higiene']]].forEach(function (s) {
-      nav.appendChild(el('button', {
-        texto: s[0], 'aria-current': String(s[2].indexOf(vista.p) >= 0),
-        onclick: function () { ir({ p: s[1], tipo: s[0] }); }
-      }));
-    });
     app.textContent = '';
     tal.cerrarServicio();
     gn.cerrar();
     document.body.classList.toggle('equipo', !soyDueno());
     var soloDueno = ['editar', 'ofertas', 'insumos', 'insumo', 'editarEntrada'];
-    if (!soyDueno() && soloDueno.indexOf(vista.p) >= 0) vista = { p: 'lista', tipo: 'Cóctel', id: '' };
+    if (!soyDueno() && soloDueno.indexOf(vista.p) >= 0) vista = { p: 'carta', tipo: 'Cóctel', id: '' };
+    if (sinConexion && vista.p === 'editar') { avisar('Sin conexión no se puede editar.'); vista = vista.id ? { p: 'ficha', tipo: vista.tipo, id: vista.id } : { p: 'lista', tipo: 'Cóctel' }; }
     gn.barra(vista);
+    if (vista.p === 'carta') return carta();
+    if (vista.p === 'buscar') return pantallaBuscar();
     if (vista.p === 'turno') { var t = el('main', { 'class': 'plena' }); app.appendChild(t); return gn.turno(t, vista); }
     if (vista.p === 'favoritos') return favoritos();
-    if (vista.p === 'taller') { app.appendChild(cinta('taller')); return tal.inicio(app); }
+    if (vista.p === 'recientes') return recientes();
+    if (vista.p === 'taller') return tal.inicio(app);
     if (vista.p === 'calculadoras') return tal.calculadoras(app);
     if (vista.p === 'planificar') return tal.planificar(app);
     if (vista.p === 'ofertas') return tal.ofertas(app);
     if (vista.p === 'higiene') return tal.higiene(app);
-    if (vista.p === 'guia') { app.appendChild(cinta('guia')); return tal.guia(app); }
+    if (vista.p === 'guia') { app.appendChild(segmentos('Guía')); return tal.guia(app); }
     if (vista.p === 'entrada') {
       var g = extra.guia.filter(function (x) { return x.id === vista.id; })[0];
       if (g) apuntar('guia', g.nombre);
@@ -149,25 +147,97 @@
   // ---------- Lista ----------
   function lista() {
     var seccion = SECCIONES.filter(function (s) { return s[0] === vista.tipo; })[0] || SECCIONES[0];
-    var carta = seccion[0] === 'Cóctel';
     var zona = el('main');
-    var entrada = el('input', { type: 'search', placeholder: 'Nombre o botella…', 'aria-label': 'Buscar', value: texto });
+    ultimaSeccion = seccion[0];
+    var entrada = el('input', { type: 'search', placeholder: 'Filtrar ' + seccion[1].toLowerCase() + '…', 'aria-label': 'Filtrar', value: texto, enterkeyhint: 'search' });
     entrada.addEventListener('input', function () { texto = entrada.value; contenido(zona, seccion); });
-    app.appendChild(el('section', { 'class': 'hero' + (carta ? '' : ' azul') }, [el('div', { 'class': 'estrecho' }, [
-      el('h1', { texto: carta ? '¿Qué montamos hoy?' : seccion[1] }),
-      carta ? null : el('p', { texto: cuantas(seccion[0]) })
-    ])]));
-    app.appendChild(el('div', { 'class': 'rayas' }));
+    app.appendChild(segmentos(seccion[0]));
+    app.appendChild(el('section', { 'class': 'titular' }, [el('h1', { texto: seccion[1] }), el('p', { texto: cuantas(seccion[0]) + ' · ' + seccion[2] })]));
     app.appendChild(el('div', { 'class': 'buscar' }, [entrada]));
     app.appendChild(zona);
     contenido(zona, seccion);
   }
 
+  // ---------- Carta: la pantalla de servicio ----------
+  // Lista compacta (número, nombre, técnica y vaso) en vez de fotos: se lee de un vistazo y se abre de un toque.
+  function abrirFicha(r) {
+    volverY = window.scrollY;
+    gn.visto(r);
+    ir({ p: 'ficha', tipo: r.tipo, id: r.id, vuelta: vista });
+  }
+  function filaReceta(r, conNumero) {
+    var numero = numeroCarta(r);
+    var sub = r.tipo === 'Cóctel' || r.tipo === 'Propuesta' ? [r.tecnica, r.vaso].filter(Boolean).join(' · ') : (r.resumen || r.tecnica || '');
+    var falta = r.tipo !== 'Método' && !String(r.alergenos || '').trim();
+    return el('div', { 'class': 'fila-receta' }, [
+      el('button', { type: 'button', 'class': 'abre', onclick: function () { abrirFicha(r); } }, [
+        conNumero && numero ? el('span', { 'class': 'n', texto: ('0' + numero).slice(-2) }) : el('span', { 'class': 'n tipo', texto: { 'Cóctel': 'C', 'Propuesta': 'I', 'Producción': 'P', 'Método': 'M' }[r.tipo] || '' }),
+        el('span', { 'class': 'que' }, [el('b', { texto: r.nombre }), el('small', { texto: [sub, r.estado === 'Vigente' ? '' : r.estado, falta ? 'alérgenos sin verificar' : ''].filter(Boolean).join(' · ') })])
+      ]),
+      gn.coctel(r) ? gn.botonMas(r, vista) : null]);
+  }
+  function filas(lista_, conNumero) { return el('div', { 'class': 'filas' }, lista_.map(function (r) { return filaReceta(r, conNumero); })); }
+  function carta() {
+    var propias = registros.filter(function (r) { return r.tipo === 'Cóctel' && r.estado !== 'Archivada' && propio(r); }).sort(porNombre);
+    var zona = el('div');
+    var entrada = el('input', { type: 'search', placeholder: 'Buscar en la carta…', 'aria-label': 'Buscar en la carta', value: texto, enterkeyhint: 'search' });
+    function pintarLista() {
+      var q = normal(texto.trim());
+      var vis = propias.filter(function (r) { return !q || normal([r.nombre, r.ingredientes, r.tecnica, r.vaso, r.garnish].join(' ')).indexOf(q) >= 0; });
+      zona.textContent = '';
+      if (!vis.length) zona.appendChild(gn.vacio(q ? 'No está en la carta' : 'La carta está vacía', q ? 'Pruebe en Buscar: mira en todo el libro.' : 'Añada cócteles desde Biblioteca.'));
+      else zona.appendChild(filas(vis, true));
+    }
+    entrada.addEventListener('input', function () { texto = entrada.value; pintarLista(); });
+    var nFav = registros.filter(gn.favorito).length, nRec = gn.recientes().length, nTurno = gn.total();
+    app.appendChild(el('section', { 'class': 'titular' }, [el('h1', { texto: 'Carta' }), el('p', { texto: propias.length + ' cócteles en carta' })]));
+    app.appendChild(el('div', { 'class': 'buscar' }, [entrada]));
+    app.appendChild(el('div', { 'class': 'atajos' }, [
+      el('button', { type: 'button', onclick: function () { ir({ p: 'turno', tipo: 'Cóctel' }); } }, [el('b', { texto: String(nTurno) }), el('span', { texto: 'Turno' })]),
+      el('button', { type: 'button', onclick: function () { ir({ p: 'favoritos', tipo: 'Cóctel' }); } }, [el('b', { texto: String(nFav) }), el('span', { texto: 'Favoritos' })]),
+      el('button', { type: 'button', onclick: function () { ir({ p: 'recientes', tipo: 'Cóctel' }); } }, [el('b', { texto: String(nRec) }), el('span', { texto: 'Recientes' })])]));
+    app.appendChild(el('main', { 'class': 'servicio-lista' }, [zona]));
+    pintarLista();
+  }
+  function pantallaBuscar() {
+    var zona = el('div');
+    var entrada = el('input', { type: 'search', placeholder: 'Cóctel, producción, botella, técnica…', 'aria-label': 'Buscar en todo el libro', value: texto, enterkeyhint: 'search', autocomplete: 'off' });
+    function pintarRes() {
+      var q = normal(texto.trim());
+      zona.textContent = '';
+      if (!q) {
+        var rec = gn.recientes();
+        zona.appendChild(rec.length ? el('div', {}, [el('h2', { 'class': 'grupo', texto: 'Abiertas hace poco' }), filas(rec, false)]) : gn.vacio('Busque en todo el libro', 'Por nombre, ingrediente, botella, técnica o garnish.'));
+        return;
+      }
+      var pesos = registros.map(function (r) {
+        var n = normal(r.nombre);
+        var w = n.indexOf(q) === 0 ? 3 : n.indexOf(q) >= 0 ? 2 : normal(CAMPOS_BUSQUEDA.map(function (c) { return r[c] || ''; }).join(' ')).indexOf(q) >= 0 ? 1 : 0;
+        return { r: r, w: w - (r.estado === 'Archivada' ? 0.5 : 0) };
+      }).filter(function (x) { return x.w > 0; }).sort(function (a, b) { return b.w - a.w || porNombre(a.r, b.r); });
+      if (!pesos.length) { zona.appendChild(gn.vacio('No lo encuentro', 'Pruebe con una botella o una técnica.')); return; }
+      SECCIONES.forEach(function (s) {
+        var de = pesos.filter(function (x) { return x.r.tipo === s[0]; }).map(function (x) { return x.r; });
+        if (de.length) zona.appendChild(el('div', {}, [el('h2', { 'class': 'grupo', texto: s[1] + ' · ' + de.length }), filas(de, false)]));
+      });
+    }
+    entrada.addEventListener('input', function () { texto = entrada.value; pintarRes(); });
+    app.appendChild(el('section', { 'class': 'titular' }, [el('h1', { texto: 'Buscar' })]));
+    app.appendChild(el('div', { 'class': 'buscar' }, [entrada]));
+    app.appendChild(el('main', { 'class': 'servicio-lista' }, [zona]));
+    pintarRes();
+    setTimeout(function () { entrada.focus(); }, 60);
+  }
+  function volverACarta() { return el('button', { 'class': 'enlace atras', type: 'button', texto: '‹ Carta', onclick: function () { ir({ p: 'carta', tipo: 'Cóctel' }); } }); }
   function favoritos() {
     var visibles = registros.filter(gn.favorito).sort(porNombre);
-    app.appendChild(el('div', { 'class': 'portadilla' }, [el('span', { 'class': 'serie', texto: 'Los suyos' }), el('h1', { texto: 'Favoritos' })]));
-    app.appendChild(el('div', { 'class': 'rayas' }));
-    app.appendChild(el('main', {}, [visibles.length ? rejilla(visibles, '') : gn.vacio('Aún sin favoritos', 'Toque el corazón en un cóctel.')]));
+    app.appendChild(el('section', { 'class': 'titular' }, [volverACarta(), el('h1', { texto: 'Favoritos' })]));
+    app.appendChild(el('main', { 'class': 'servicio-lista' }, [visibles.length ? filas(visibles, true) : gn.vacio('Aún sin favoritos', 'Toque el corazón en una ficha.')]));
+  }
+  function recientes() {
+    var visibles = gn.recientes();
+    app.appendChild(el('section', { 'class': 'titular' }, [volverACarta(), el('h1', { texto: 'Recientes' })]));
+    app.appendChild(el('main', { 'class': 'servicio-lista' }, [visibles.length ? filas(visibles, true) : gn.vacio('Nada todavía', 'Aquí salen las últimas fichas que abra.')]));
   }
 
   function cuantas(tipo) {
@@ -181,10 +251,7 @@
       var lamina = el('span', { 'class': 'lamina' });
       pintarFoto(lamina, r);
       var etiqueta = [chip ? r[chip] : '', r.estado === 'Vigente' ? '' : r.estado].filter(Boolean).join(' · ');
-      var t = el('button', { 'class': 'tarjeta', type: 'button', onclick: function () {
-        volverY = window.scrollY;
-        ir({ p: 'ficha', tipo: r.tipo, id: r.id, desde: vista.p === 'favoritos' ? 'favoritos' : 'lista' });
-      } }, [lamina, el('span', { 'class': 'rotulo' }, [medir(el('span', { 'class': 'nombre', texto: r.nombre }), r.nombre),
+      var t = el('button', { 'class': 'tarjeta', type: 'button', onclick: function () { abrirFicha(r); } }, [lamina, el('span', { 'class': 'rotulo' }, [medir(el('span', { 'class': 'nombre', texto: r.nombre }), r.nombre),
         el('span', { 'class': 'pie', texto: r.tecnica || r.resumen || '' })])]);
       return el('div', { 'class': 'car' }, [t,
         numero ? el('span', { 'class': 'num serie', texto: 'Nº ' + ('00' + numero).slice(-3) }) : null,
@@ -202,6 +269,7 @@
 
   // La carta abre con lo propio (y lo que aún no tiene colección); el resto, cada uno en su botón.
   function propio(r) { return !r.coleccion || r.coleccion === 'Propias'; }
+  function importada(r) { return /^Instagram/i.test(r.coleccion || ''); }
   function familia(r) {
     var m = /^(Aterciopelados|Fluidos|Clarificados)/.exec(r.resumen || '');
     return m ? m[1] : 'Otros';
@@ -218,7 +286,8 @@
     });
     var vivas = base.filter(function (r) { return q || r.estado !== 'Archivada'; });
     var porFamilia = !q && seccion[0] === 'Cóctel' && vivas.some(propio);
-    var opciones = [['', porFamilia ? 'Todos' : 'Todas']];
+    var ideas = !q && seccion[0] === 'Propuesta' && vivas.some(importada) && vivas.some(function (r) { return !importada(r); });
+    var opciones = [['', porFamilia ? 'Todos' : ideas ? 'Propias' : 'Todas']];
     if (!q && seccion[0] === 'Producción' && vivas.some(esPrebatch)) opciones.push(['p:', 'Prebatch']);
     if (porFamilia) {
       ['Aterciopelados', 'Fluidos', 'Clarificados', 'Otros'].forEach(function (f) {
@@ -227,9 +296,10 @@
     }
     vivas.forEach(function (r) {
       if (porFamilia && propio(r)) return;
+      if (ideas && !importada(r)) return;
       if (r.coleccion && !opciones.some(function (o) { return o[0] === 'c:' + r.coleccion; })) opciones.push(['c:' + r.coleccion, r.coleccion]);
     });
-    var varias = opciones.length > (porFamilia ? 1 : 2);
+    var varias = opciones.length > (porFamilia || ideas ? 1 : 2);
     if (!varias) opciones = [];
     if (!opciones.some(function (o) { return o[0] === filtro; })) filtro = '';
 
@@ -237,11 +307,11 @@
       if (filtro === 'p:') return esPrebatch(r);
       if (filtro.slice(0, 2) === 'c:') return r.coleccion === filtro.slice(2);
       if (porFamilia) return propio(r) && (!filtro || familia(r) === filtro.slice(2));
+      if (ideas) return !importada(r);
       return true;
     }).sort(porNombre);
 
     if (q) zona.appendChild(el('p', { 'class': 'sub', texto: visibles.length + ' en todo el libro' }));
-    else if (seccion[0] !== 'Cóctel') zona.appendChild(el('p', { 'class': 'sub', texto: seccion[2] }));
     zona.appendChild(el('div', { 'class': 'pildoras' }, opciones.map(function (o) {
       return el('button', { texto: o[1], 'aria-pressed': String(filtro === o[0]), onclick: function () { filtro = o[0]; contenido(zona, seccion); } });
     })));
@@ -329,10 +399,11 @@
         Number(p.rinde) > 0 ? el('p', { 'class': 'serie', texto: 'Sale ' + String(p.rinde).replace('.', ',') + ' ' + (p.rinde_unidad || '') }) : null,
         ingredientes(p.ingredientes),
         p.pasos ? pasos(p.pasos, p) : null,
-        p.alergenos ? el('p', { 'class': 'ayuda', texto: 'Alérgenos: ' + p.alergenos }) : null,
+        el('p', { 'class': 'ayuda' + (String(p.alergenos || '').trim() ? '' : ' alerta'), texto: 'Alérgenos: ' + (String(p.alergenos || '').trim() || 'sin verificar') }),
         p.notas ? el('p', { 'class': 'ayuda', texto: p.notas }) : null,
         el('button', { 'class': 'btn borde mini', type: 'button', texto: 'Abrir su ficha', onclick: function () {
-          ir({ p: 'ficha', tipo: p.tipo, id: p.id });
+          gn.visto(p);
+          ir({ p: 'ficha', tipo: p.tipo, id: p.id, vuelta: vista });
         } })
       ]);
     })));
@@ -362,18 +433,19 @@
 
   function ficha(r) {
     apuntar('ficha', r.nombre);
+    if (!vista.vuelta) gn.visto(r);
     var archivo = el('input', { type: 'file', accept: 'image/*', hidden: '' });
     archivo.addEventListener('change', function () { if (archivo.files[0]) enviarFoto(r, archivo.files[0]); });
     var botones = [
       el('button', { 'class': 'btn claro mini', texto: 'Modo servicio', onclick: function () { tal.servicio(r); } }),
       soyDueno() ? el('button', { 'class': 'btn borde mini', texto: 'PDF', onclick: function () { comp.pdf(r, ajustes.email); } }) : null,
-      el('button', { 'class': 'btn borde mini', texto: 'Editar', onclick: function () { ir({ p: 'editar', tipo: r.tipo, id: r.id }); } }),
+      el('button', { 'class': 'btn borde mini', texto: 'Editar', onclick: function () { ir({ p: 'editar', tipo: r.tipo, id: r.id, vuelta: vista.vuelta }); } }),
       el('button', { 'class': 'btn borde mini', texto: r.foto ? 'Cambiar foto' : 'Añadir foto', onclick: function () { archivo.click(); } }),
       el('button', { 'class': 'btn borde mini', texto: 'Duplicar', onclick: function () { ir({ p: 'editar', tipo: r.tipo, copiaDe: r.id }); } })
     ];
     var volver = el('button', { 'class': 'redondo volver', type: 'button', texto: '←', 'aria-label': 'Volver', onclick: function () {
       var y = volverY;
-      ir(vista.desde === 'favoritos' ? { p: 'favoritos', tipo: 'Cóctel' } : { p: 'lista', tipo: r.tipo });
+      ir(vista.vuelta || { p: 'carta', tipo: 'Cóctel' });
       window.scrollTo(0, y);
     } });
     var cab = el('section', { 'class': 'cabecera' }, [volver, gn.corazon(r)]);
@@ -392,14 +464,20 @@
 
     var izq = el('div'), der = el('div');
     if (r.ingredientes) izq.appendChild(bloque(r.tipo === 'Producción' ? 'Cantidades' : r.tipo === 'Método' ? 'Qué se necesita' : 'Receta', gn.coctel(r) ? gn.receta(r) : ingredientes(r.ingredientes)));
+    // Los alérgenos no desaparecen nunca: si falta el dato, se dice.
+    var conAlergenos = r.tipo !== 'Método', sinDato = conAlergenos && !String(r.alergenos || '').trim();
+    var servicio = [['Vaso', r.vaso], ['Hielo', r.hielo], ['Garnish', r.garnish], ['Alérgenos', conAlergenos ? (sinDato ? 'Sin verificar' : r.alergenos) : '']].filter(function (p) { return p[1]; });
+    if (servicio.length) izq.appendChild(bloque('Servicio', el('div', { 'class': 'chapas' }, servicio.map(function (p) {
+      return el('div', { 'class': p[0] === 'Alérgenos' ? 'chapa alergia' + (sinDato ? ' sin-dato' : '') : 'chapa' }, [el('small', { 'class': 'serie', texto: p[0] }), el('span', { texto: p[1] })]);
+    }))));
     if (montar) izq.appendChild(montar);
+    var esCoctel = r.tipo === 'Cóctel' || r.tipo === 'Propuesta';
+    var previo = window.detalle.antes(r, esCoctel ? produccionesDe(r).map(function (p) { return p.nombre; }) : []);
+    if (previo.length && r.pasos) izq.appendChild(bloque('Antes de empezar', pares(previo)));
+    if (r.pasos) izq.appendChild(bloque(esCoctel ? 'Montaje paso a paso' : 'Elaboración paso a paso', pasos(r.pasos, r)));
     var presentacion = bloquePresentacion(r);
     if (presentacion) izq.appendChild(presentacion);
-    var servicio = [['Vaso', r.vaso], ['Hielo', r.hielo], ['Garnish', r.garnish], ['Alérgenos', r.alergenos]].filter(function (p) { return p[1]; });
-    if (servicio.length) izq.appendChild(bloque('Servicio', el('div', { 'class': 'chapas' }, servicio.map(function (p) {
-      return el('div', { 'class': p[0] === 'Alérgenos' ? 'chapa alergia' : 'chapa' }, [el('small', { 'class': 'serie', texto: p[0] }), el('span', { texto: p[1] })]);
-    }))));
-    var producir = r.tipo === 'Cóctel' || r.tipo === 'Propuesta' ? bloqueProducciones(r) : null;
+    var producir = esCoctel ? bloqueProducciones(r) : null;
     if (producir) izq.appendChild(producir);
     var razones = window.porque.explicar(r);
     if (razones.length) der.appendChild(bloque('Por qué se hace así', el('div', { 'class': 'porques' }, razones.map(function (x) {
@@ -416,10 +494,6 @@
     });
     if (r.tecnica && r.resumen) datos.unshift(['Descripción', r.resumen]);
     if (datos.length) izq.appendChild(bloque('Datos', pares(datos)));
-    var esCoctel = r.tipo === 'Cóctel' || r.tipo === 'Propuesta';
-    var previo = window.detalle.antes(r, esCoctel ? produccionesDe(r).map(function (p) { return p.nombre; }) : []);
-    if (previo.length && r.pasos) der.appendChild(bloque('Antes de empezar', pares(previo)));
-    if (r.pasos) der.appendChild(bloque(esCoctel ? 'Montaje paso a paso' : 'Elaboración paso a paso', pasos(r.pasos, r)));
     if (r.botella) der.appendChild(bloque('Prebatch de 750 ml', ingredientes(r.botella)));
     if (r.pasos_botella) der.appendChild(bloque('Montaje con prebatch', pasos(r.pasos_botella, r)));
     bloquesPrebatch(r).forEach(function (b) { der.appendChild(b); });
@@ -437,9 +511,47 @@
     if (avisoAlergenos) izq.appendChild(avisoAlergenos);
     if (escalar) izq.appendChild(escalar);
     if (lotes) der.appendChild(lotes);
+    if (soyDueno()) der.appendChild(bloqueVersiones(r));
     if (!soyDueno()) acciones.querySelectorAll('button').forEach(function (b) { if (b.textContent !== 'Modo servicio') b.remove(); });
     app.appendChild(el('div', { 'class': 'ficha' }, [izq, der]));
     app.appendChild(el('div', { 'class': 'acciones-ficha' }, [acciones, archivo]));
+  }
+
+  var CAMPOS_VERSION = [['nombre', 'Nombre'], ['ingredientes', 'Receta'], ['pasos', 'Elaboración'], ['vaso', 'Vaso'], ['hielo', 'Hielo'], ['garnish', 'Garnish'],
+    ['alergenos', 'Alérgenos'], ['botella', 'Prebatch'], ['pasos_botella', 'Montaje con prebatch'], ['notas', 'Notas'], ['estado', 'Estado'],
+    ['tipo', 'Sección'], ['coleccion', 'Colección'], ['resumen', 'Descripción'], ['tecnica', 'Técnica'], ['datos', 'Datos'], ['rinde', 'Rinde'], ['rinde_unidad', 'Unidad del rinde'], ['secreta', 'Secreta'],
+    ['origen', 'Origen'], ['autor', 'Autor'], ['enlace', 'Enlace'], ['equipo', 'Equipo'], ['trabajo_min', 'Trabajo'], ['espera_min', 'Espera']];
+  function valorVersion(v) { return v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); }
+  function bloqueVersiones(r) {
+    var zona = el('div');
+    var abrir = el('button', { 'class': 'btn borde mini', type: 'button', texto: 'Ver versiones anteriores', onclick: function () {
+      abrir.remove();
+      zona.appendChild(el('p', { 'class': 'ayuda', texto: 'Cargando…' }));
+      llamar('historial', r.id).then(function (filas) {
+        zona.textContent = '';
+        var previa = r;
+        var utiles = filas.map(function (v) {
+          var cambia = CAMPOS_VERSION.filter(function (c) { return valorVersion(v.ficha[c[0]]) !== valorVersion(previa[c[0]]); }).map(function (c) { return c[1]; });
+          previa = v.ficha;
+          return { v: v, cambia: cambia };
+        }).filter(function (x) { return x.cambia.length; });
+        if (!utiles.length) { zona.appendChild(el('p', { 'class': 'ayuda', texto: 'No hay versiones anteriores con cambios.' })); return; }
+        utiles.forEach(function (x) {
+          var cuando = new Date(x.v.momento).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+          zona.appendChild(el('div', { 'class': 'version' }, [
+            el('div', {}, [el('b', { texto: cuando }), el('small', { texto: 'Luego cambió: ' + x.cambia.join(', ').toLowerCase() })]),
+            el('button', { 'class': 'btn borde mini', type: 'button', texto: 'Recuperar', onclick: function (ev) {
+              if (!window.confirm('¿Volver a la versión del ' + cuando + '? La actual queda guardada en esta misma lista.')) return;
+              ev.target.disabled = true;
+              llamar('recuperar', r.id, x.v, r.actualizado).then(function (res) { sustituir(res.registro); avisar('Versión recuperada.'); pintar(); }, function (e) {
+                ev.target.disabled = false;
+                if (e && e.codigo === 'conflicto') avisar('La ficha acaba de cambiar en otro aparato: vuelva a abrirla y repita.', true); else fallo(e);
+              });
+            } })]));
+        });
+      }, function (e) { zona.textContent = ''; zona.appendChild(el('p', { 'class': 'ayuda', texto: e.message })); });
+    } });
+    return bloque('Versiones anteriores', el('div', {}, [abrir, zona]));
   }
 
   function subirDeBloque(r, archivo) {
@@ -531,7 +643,7 @@
       campo('notas', 'Notas', null, 'area'),
       el('div', { 'class': 'barra' }, [
         el('button', { 'class': 'btn borde', texto: 'Cancelar', type: 'button', onclick: function () {
-          ir(r ? { p: 'ficha', tipo: r.tipo, id: r.id } : { p: 'lista', tipo: inicial.tipo });
+          ir(r ? { p: 'ficha', tipo: r.tipo, id: r.id, vuelta: vista.vuelta } : { p: 'lista', tipo: inicial.tipo });
         } }),
         guardarBtn
       ])
@@ -547,12 +659,16 @@
         sustituir(res.registro);
         sucio = false;
         apuntar('cambio', res.registro.nombre);
-        ir({ p: 'ficha', tipo: res.registro.tipo, id: res.registro.id });
+        ir({ p: 'ficha', tipo: res.registro.tipo, id: res.registro.id, vuelta: vista.vuelta });
         if (res.aviso) avisar(res.aviso, true);
-        else if (res.conflicto) avisar('Guardado. La ficha había cambiado en otro dispositivo: la versión anterior queda en el historial.', true);
         else avisar('Guardado.');
       }, function (e) {
         guardarBtn.disabled = false; guardarBtn.textContent = 'Guardar';
+        if (e && e.codigo === 'conflicto') {
+          if (window.confirm('Esta ficha se cambió en otro aparato mientras la editaba.\n\n¿Guardar la suya encima? La otra versión queda en «Versiones anteriores».')) { base = ''; form.requestSubmit(); }
+          else avisar('No se ha guardado. Copie sus cambios, salga y vuelva a abrir la ficha.', true);
+          return;
+        }
         fallo(e);
       });
     });
@@ -560,16 +676,79 @@
   }
 
   // ---------- Ajustes ----------
-  function descargar() {
-    llamar('exportar').then(function (copia) {
-      var url = URL.createObjectURL(new Blob([JSON.stringify(copia, null, 1)], { type: 'application/json' }));
-      var a = el('a', { href: url, download: 'fibonacci-copia-' + copia.fecha.slice(0, 10) + '.json' });
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
-      avisar('Copia descargada: ' + copia.recetas.length + ' fichas.');
-    }, fallo);
+  function claveUltima() { return 'recetario.ultimaCopia.' + String(ajustes.email || '').toLowerCase(); }
+  function ultimaCopia() { try { return window.localStorage.getItem(claveUltima()) || ''; } catch (e) { return ''; } }
+  function fechaCorta(iso) { return new Date(iso).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  function copiaCompleta(boton, estado) {
+    boton.disabled = true;
+    var clave = claveUltima();
+    llamar('exportarCompleto', function (t) { estado.textContent = t; }).then(function (c) {
+      var nombre = 'recetario-copia-' + c.fecha.slice(0, 10) + '.zip';
+      var archivo = new File([c.zip], nombre, { type: 'application/zip' });
+      function apuntarCopia() { if (!c.faltan.length) { try { window.localStorage.setItem(clave, c.fecha); } catch (e) { /* sin almacén */ } } }
+      estado.textContent = 'Copia lista: ' + c.fichas + ' fichas y ' + c.fotos + (c.fotos === 1 ? ' foto' : ' fotos') + (c.faltan.length ? '. INCOMPLETA, no se pudo incluir: ' + c.faltan.join(', ') + '. Repita con buena conexión' : '. Ahora pulse «Guardar en Drive»') + '.';
+      boton.disabled = false;
+      // En el móvil se abre el menú de compartir (elija «Drive» o «Guardar en Archivos»); en el PC se descarga.
+      var guardar = el('button', { 'class': 'btn claro mini', type: 'button', texto: 'Guardar en Drive', onclick: function () {
+        if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+          navigator.share({ files: [archivo], title: nombre }).then(apuntarCopia, function (e) { if (e.name !== 'AbortError') bajar(); });
+        } else bajar();
+      } });
+      function bajar() {
+        var url = URL.createObjectURL(c.zip), a = el('a', { href: url, download: nombre });
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+        apuntarCopia();
+      }
+      var viejo = estado.parentNode.querySelector('.guardar-copia');
+      if (viejo) viejo.remove();
+      guardar.classList.add('guardar-copia');
+      estado.parentNode.insertBefore(guardar, estado.nextSibling);
+    }, function (e) { boton.disabled = false; estado.textContent = ''; fallo(e); });
   }
-
+  // Abre una copia guardada, comprueba que no está dañada y la compara con lo que hay ahora en la base.
+  function comprobarCopia(archivo, estado) {
+    estado.textContent = 'Comprobando…';
+    archivo.arrayBuffer().then(function (buf) {
+      var partes = window.copiaCompleta.leerZip(buf);
+      if (!partes['copia.json']) throw new Error('A esa copia le falta copia.json.');
+      var c = JSON.parse(new TextDecoder().decode(partes['copia.json']));
+      var fotos = Object.keys(partes).filter(function (n) { return /^fotos\//.test(n); }).length;
+      var ids = {}; c.recetas.forEach(function (r) { ids[r.id] = r; });
+      var nuevas = registros.filter(function (r) { return !ids[r.id]; }).length;
+      var cambiadas = registros.filter(function (r) { return ids[r.id] && ids[r.id].actualizado !== r.actualizado; }).length;
+      var ahora = {}; registros.forEach(function (r) { ahora[r.id] = true; });
+      var bajas = c.recetas.filter(function (r) { return !ahora[r.id]; }).length;
+      var vacias = c.recetas.filter(function (r) { return !r.nombre; }).length;
+      var resumen = partes['resumen.json'] ? JSON.parse(new TextDecoder().decode(partes['resumen.json'])) : null;
+      // Cada archivo que la copia debería llevar, por su nombre.
+      var esperados = [];
+      c.recetas.forEach(function (r) {
+        if (r.foto) esperados.push(['fotos/' + r.id + '.jpg', 'la foto de «' + r.nombre + '»']);
+        if (/^Presentación: *cifrada:/m.test(r.datos || '')) esperados.push(['presentaciones/' + r.id + '.pdf', 'el PDF de «' + r.nombre + '»']);
+      });
+      (c.ofertas || []).forEach(function (o) { if (o.archivo) esperados.push(['documentos/' + o.archivo, 'el documento «' + (o.nombre_archivo || o.archivo) + '»']); });
+      var ausentes = esperados.filter(function (x) { return !partes[x[0]]; }).map(function (x) { return x[1]; });
+      estado.textContent = (ausentes.length || !resumen ? 'Copia INCOMPLETA del ' : 'Copia sin daños del ') + fechaCorta(c.fecha) + ': ' + c.recetas.length + ' fichas, ' + (c.historial || []).length + ' versiones anteriores, ' + fotos + (fotos === 1 ? ' foto. ' : ' fotos. ') +
+        (ausentes.length ? 'Le falta ' + ausentes.join(', ') + '. ' : 'Están todos sus archivos (' + esperados.length + '). ') +
+        (!resumen ? 'Le falta resumen.json. ' : resumen.faltan && resumen.faltan.length ? 'Al hacerla no se pudo incluir: ' + resumen.faltan.join(', ') + '. ' : '') +
+        (nuevas || cambiadas || bajas ? 'Desde entonces hay ' + nuevas + ' fichas nuevas, ' + cambiadas + ' cambiadas y ' + bajas + ' que ya no están: haga una copia nueva.' : 'Las fichas coinciden con las de ahora.') +
+        (vacias ? ' Atención: ' + vacias + ' fichas sin nombre.' : '');
+    }).catch(function (e) { estado.textContent = 'Esa copia no vale: ' + e.message; });
+  }
+  function panelCopia() {
+    var estado = el('p', { 'class': 'ayuda', role: 'status' });
+    var hacer = el('button', { 'class': 'btn mini', type: 'button', texto: 'Hacer copia completa', onclick: function () { copiaCompleta(hacer, estado); } });
+    var elegir = el('input', { type: 'file', accept: '.zip,application/zip', hidden: '' });
+    elegir.addEventListener('change', function () { if (elegir.files[0]) comprobarCopia(elegir.files[0], estado); elegir.value = ''; });
+    var ultima = ultimaCopia();
+    return el('div', { 'class': 'panel' }, [
+      el('h3', { texto: 'Copia de seguridad' }),
+      el('p', { texto: 'Un solo archivo con todas las fichas, su historial, insumos, guía, higiene, fotos y documentos. Guárdelo en su Drive una vez por semana.' }),
+      el('p', { 'class': 'ayuda', texto: ultima ? 'Última copia desde este aparato: ' + fechaCorta(ultima) + '.' : 'Todavía no ha hecho ninguna copia desde este aparato.' }),
+      el('div', { 'class': 'botones' }, [hacer, el('button', { 'class': 'btn borde mini', type: 'button', texto: 'Comprobar una copia', onclick: function () { elegir.click(); } })]),
+      estado, elegir]);
+  }
   function panelAccesos() {
     var lista = el('div', {}, [el('p', { 'class': 'ayuda', texto: 'Cargando…' })]);
     var COMO = { entrada: 'Entró', ficha: 'Abrió', guia: 'Consultó en la guía', cambio: 'Cambió' };
@@ -592,14 +771,10 @@
         el('h3', { texto: 'Su cuenta' }),
         el('p', { texto: ajustes.email || '' }),
         el('button', { 'class': 'btn mini', texto: 'Cerrar sesión', onclick: function () {
-          servidor.salir().then(function () { registros = []; acceso(); });
+          servidor.salir().then(function () { registros = []; fotos = {}; pidiendo = {}; acceso(); });
         } })
       ]),
-      soyDueno() ? el('div', { 'class': 'panel' }, [
-        el('h3', { texto: 'Copia en Drive' }),
-        el('p', { texto: 'Descarga todo en un archivo y guárdelo en su Drive de vez en cuando.' }),
-        el('button', { 'class': 'btn mini', texto: 'Descargar copia', onclick: descargar })
-      ]) : null,
+      soyDueno() ? panelCopia() : null,
       soyDueno() ? gn.panelFotos(subirDeBloque) : null,
       soyDueno() ? comp.equipo() : null,
       soyDueno() ? panelAccesos() : null,
@@ -609,8 +784,18 @@
   }
 
   // ---------- Arranque ----------
+  var sinConexion = false, fechaDatos = '';
+  function franja() {
+    var f = document.getElementById('sinred');
+    f.hidden = !sinConexion;
+    f.textContent = sinConexion ? 'Sin conexión · fichas guardadas el ' + fechaCorta(fechaDatos) + ' · no se puede editar' : '';
+    document.body.classList.toggle('sin-red', sinConexion);
+  }
   function aplicar(res) {
     registros = res.registros; ajustes = res.ajustes;
+    sinConexion = !!res.sinConexion; fechaDatos = res.fechaDatos || '';
+    gn.cuenta(ajustes.email);
+    franja();
     extra = { ingredientes: res.ingredientes || [], vinculos: res.vinculos || [], lotes: res.lotes || [], guia: res.guia || [], ofertas: res.ofertas || [], higiene: res.higiene || [] };
   }
   function recargarSinPintar() { return llamar('sincronizar').then(aplicar); }
@@ -622,6 +807,7 @@
     datos: function () { return { recetas: registros, ingredientes: extra.ingredientes, vinculos: extra.vinculos, lotes: extra.lotes, guia: extra.guia, ofertas: extra.ofertas, higiene: extra.higiene }; }
   };
   herramientas.dueno = soyDueno;
+  herramientas.seccion = function () { return ultimaSeccion; };
   lab = window.laboratorio(herramientas);
   tal = window.taller(herramientas);
   comp = window.compartir(herramientas);
@@ -629,15 +815,18 @@
 
   function sincronizar(aMano) {
     return llamar('sincronizar').then(function (res) {
+      var antes = sinConexion;
       aplicar(res);
-      if (['lista', 'ficha'].indexOf(vista.p) >= 0 && !document.querySelector('.servicio, .cocina') && (aMano || res.cambios)) pintar();
+      if (antes && !sinConexion) res.cambios = 1;
+      if (['lista', 'ficha', 'carta', 'favoritos', 'recientes', 'buscar'].indexOf(vista.p) >= 0 && !document.querySelector('.servicio, .cocina') && (aMano || res.cambios)) pintar();
       if (res.aviso) avisar(res.aviso, true);
+      else if (res.sinConexion) { if (aMano) avisar('Sigue sin conexión: se ven las fichas guardadas.', true); }
       else if (res.pendientes) avisar('Quedan ' + res.pendientes + ' por sincronizar.', true);
       else if (aMano) avisar('Todo al día.');
     }, function (e) { if (aMano) pintar(); fallo(e); });
   }
 
-  document.getElementById('marca').addEventListener('click', function () { texto = ''; filtro = ''; ir({ p: 'lista', tipo: 'Cóctel' }); });
+  document.getElementById('marca').addEventListener('click', function () { texto = ''; filtro = ''; ir({ p: 'carta', tipo: 'Cóctel' }); });
   document.getElementById('nueva').addEventListener('click', function () {
     var tipo = SECCIONES.some(function (s) { return s[0] === vista.tipo; }) ? vista.tipo : 'Propuesta';
     ir({ p: 'editar', tipo: tipo });
@@ -645,7 +834,7 @@
   document.getElementById('irAjustes').addEventListener('click', function () { ir({ p: 'ajustes', tipo: vista.tipo }); });
   window.addEventListener('beforeunload', function (e) { if (sucio) { e.preventDefault(); e.returnValue = ''; } });
   window.addEventListener('popstate', function (e) {
-    if (servidor.haySesion()) ir(e.state && e.state.p ? e.state : { p: 'lista', tipo: 'Cóctel' }, true);
+    if (servidor.haySesion()) ir(e.state && e.state.p ? e.state : { p: 'carta', tipo: 'Cóctel' }, true);
   });
 
   // ---------- Acceso ----------
@@ -726,9 +915,11 @@
       if (servidor.conservar) servidor.conservar();
       ultimoApunte = '';
       apuntar('entrada', navigator.userAgent.replace(/^Mozilla\/5\.0 \(([^)]*)\).*$/, '$1'));
-      vista = { p: 'lista', tipo: 'Cóctel', id: '' };
+      vista = { p: 'carta', tipo: 'Cóctel', id: '' };
       pintar();
       if (!registros.length) avisar('No hay fichas visibles para esta cuenta.', true);
+      else if (res.aviso) avisar(res.aviso, true);
+      else if (soyDueno() && !sinConexion && (!ultimaCopia() || Date.now() - new Date(ultimaCopia()) > 7 * 864e5)) avisar('Hace más de una semana sin copia de seguridad: Ajustes → Hacer copia completa.', true);
     }, function (e) {
       if (e.codigo === 'sesion') return acceso(false, e.message);
       app.textContent = '';
@@ -737,19 +928,18 @@
     });
   }
 
+  window.addEventListener('online', function () { if (sinConexion && servidor.haySesion()) sincronizar(false); });
   // Al volver a la app se traen los cambios hechos en otro dispositivo.
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && servidor.haySesion() && ['lista', 'ficha'].indexOf(vista.p) >= 0 && !document.querySelector('.servicio, .cocina')) sincronizar(false);
+    if (!document.hidden && servidor.haySesion() && ['lista', 'ficha', 'carta', 'favoritos', 'recientes', 'buscar'].indexOf(vista.p) >= 0 && !document.querySelector('.servicio, .cocina')) sincronizar(false);
   });
 
-  var enlace = /^#ver=([0-9a-f]{64})$/.exec(window.location.hash);
   // Vuelta desde el enlace del correo: la sesión viene en la dirección, que se borra al momento.
   var vuelta = /^#(access_token|error)=/.test(window.location.hash) ? window.location.hash : '';
   var dueno = DUENO.exec(window.location.hash);
   if (vuelta || dueno) window.history.replaceState(null, '', window.location.pathname + window.location.search);
-  if (enlace) comp.recibida(app, enlace[1]);
-  else if (servidor.haySesion()) arrancar();
-  else if (dueno) servidor.entrarComoDueno(dueno[1]).then(arrancar, function (e) { acceso(false, e.message); });
+  if (dueno) servidor.entrarComoDueno(dueno[1]).then(arrancar, function (e) { acceso(false, e.message); });
   else if (vuelta) servidor.entrarConFragmento(vuelta).then(arrancar, function (e) { acceso(false, e.message); });
+  else if (servidor.haySesion()) arrancar();
   else acceso();
 })();

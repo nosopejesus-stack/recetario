@@ -9,7 +9,9 @@
     if (global.location.hash || doc.querySelector('.servicio, .cocina')) return false;
     var acceso = doc.querySelector('.acceso');
     if (acceso) return ![].some.call(acceso.querySelectorAll('input'), function (i) { return i.value; }) && !acceso.querySelector('button:disabled');
-    var busqueda = doc.querySelector('.hero ~ .buscar input');
+    // Carta, Buscar o Biblioteca con la búsqueda vacía: no se pierde nada al recargar.
+    if (doc.querySelector('form, .cocina, .servicio')) return false;
+    var busqueda = doc.querySelector('.titular ~ .buscar input');
     return !!busqueda && !busqueda.value;
   }
   function comprobar() {
@@ -29,6 +31,10 @@
     };
     s.onerror = function () { mirando = false; s.remove(); };
     doc.head.appendChild(s);
+  }
+  // La app queda guardada en el aparato: abre aunque no haya internet o la base esté parada.
+  if (global.navigator.serviceWorker && actual) {
+    global.navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(actual)).catch(function () { /* sin guardado: funciona igual con red */ });
   }
   doc.addEventListener('visibilitychange', comprobar);
   global.addEventListener('pageshow', comprobar);

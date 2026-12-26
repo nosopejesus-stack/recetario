@@ -159,18 +159,87 @@
     return filas;
   }
 
-  async function estado() {
+  // ---------- Copia en el aparato (para abrir sin conexión o con la base parada) ----------
+  var ALMACEN = 'recetario', COPIA = 'copia';
+  function abrirAlmacen() {
+    return new Promise(function (bien, mal) {
+      if (!global.indexedDB) return mal(error('Este navegador no guarda copias.'));
+      var r = global.indexedDB.open(ALMACEN, 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore(COPIA); };
+      r.onsuccess = function () { bien(r.result); };
+      r.onerror = function () { mal(r.error); };
+    });
+  }
+  async function almacen(modo, fn) {
+    var db = await abrirAlmacen();
+    return new Promise(function (bien, mal) {
+      var t = db.transaction(COPIA, modo), pet = fn(t.objectStore(COPIA));
+      t.oncomplete = function () { db.close(); bien(pet && pet.result); };
+      t.onerror = t.onabort = function () { db.close(); mal(t.error); };
+    });
+  }
+  function claveCopia() { return String((sesion() || {}).email || '').toLowerCase(); }
+  function guardarCopia(datos, quien) {
+    if (!quien) return Promise.resolve();
+    return almacen('readwrite', function (o) { return o.put({ fecha: new Date().toISOString(), datos: datos }, quien); }).catch(function () {});
+  }
+  function leerCopia() {
+    var quien = claveCopia();
+    if (!quien) return Promise.resolve(null);
+    return almacen('readonly', function (o) { return o.get(quien); }).catch(function () { return null; });
+  }
+  function borrarCopias() { return almacen('readwrite', function (o) { return o.clear(); }).catch(function () {}); }
+
+  // Las fichas son lo esencial; si falla una tabla secundaria, la app abre igual y lo dice.
+  async function secundaria(promesa, nombre, fallos) {
+    try { return await promesa; } catch (e) { if (e.codigo === 'sesion') throw e; fallos.push(nombre); return []; }
+  }
+  async function estadoEnLinea() {
     // Una cuenta que no esté autorizada recibe cero filas: se avisa en vez de enseñar un libro vacío.
-    var rol = await rpc('mi_rol');
-    var partes = await Promise.all([todas(), rol === 'propietario' ? tabla('ingredientes', 'nombre.asc,id.asc') : rpc('insumos_equipo'), tabla('vinculos', 'clave.asc'), tabla('lotes', 'id.asc'),
-      tablaGuia('nombre.asc,id.asc'), tabla('ofertas', 'creado.asc,id.asc'), tabla('higiene', 'momento.desc,id.desc')]);
-    var registros = partes[0];
-    var huella = JSON.stringify([registros.map(function (r) { return [r.id, r.actualizado, r.foto]; }),
-      partes[1].map(function (i) { return [i.id, i.actualizado]; }), partes[2], partes[3].length,
-      partes[4].map(function (g) { return [g.id, g.actualizado]; }), partes[5].length]);
+    var quien = claveCopia(), rol = await rpc('mi_rol'), fallos = [];
+    var partes = await Promise.all([todas(),
+      secundaria(rol === 'propietario' ? tabla('ingredientes', 'nombre.asc,id.asc') : rpc('insumos_equipo'), 'insumos', fallos),
+      secundaria(tabla('vinculos', 'clave.asc'), 'enlaces de insumos', fallos), secundaria(tabla('lotes', 'id.asc'), 'lotes', fallos),
+      secundaria(tablaGuia('nombre.asc,id.asc'), 'guía', fallos), secundaria(tabla('ofertas', 'creado.asc,id.asc'), 'ofertas', fallos),
+      secundaria(tabla('higiene', 'momento.desc,id.desc'), 'higiene', fallos)]);
+    var datos = { registros: partes[0], ingredientes: partes[1], vinculos: partes[2], lotes: partes[3], guia: partes[4], ofertas: partes[5], higiene: partes[6], rol: rol || '' };
+    // Si la sesión cambió mientras se cargaba, no se guarda nada a nombre de nadie.
+    if (claveCopia() !== quien) throw error('La sesión ha cambiado. Entre de nuevo.', 'sesion');
+    if (!fallos.length) await guardarCopia(datos, quien);
+    if (claveCopia() !== quien) throw error('La sesión ha cambiado. Entre de nuevo.', 'sesion');
+    return { datos: datos, aviso: fallos.length ? 'No se ha podido cargar: ' + fallos.join(', ') + '. Las fichas sí están al día.' : '', fecha: new Date().toISOString() };
+  }
+
+  // Las fotos guardadas en el aparato son de una sola cuenta: si entra otra, se borran (también sin conexión).
+  async function fotosDeEsta() {
+    var quien = claveCopia();
+    try {
+      if (global.caches && global.localStorage.getItem('recetario.fotosDe') !== quien) {
+        await global.caches.delete('recetario-fotos');
+        global.localStorage.setItem('recetario.fotosDe', quien);
+      }
+    } catch (e) { /* sin almacén */ }
+  }
+  async function estado() {
+    var r, sinRed = false;
+    await fotosDeEsta();
+    try { r = await estadoEnLinea(); } catch (e) {
+      if (e.codigo === 'sesion' || (e.codigo !== 'red' && !(e.codigo >= 500))) throw e;
+      var copia = await leerCopia();
+      if (!copia) throw e;
+      sinRed = true;
+      r = { datos: copia.datos, fecha: copia.fecha, aviso: '' };
+      r.datos.registros.forEach(function (f) { rutas[f.id] = f.foto; });
+    }
+    var d = r.datos, registros = d.registros;
+    var huella = JSON.stringify([registros.map(function (x) { return [x.id, x.actualizado, x.foto]; }),
+      d.ingredientes.map(function (i) { return [i.id, i.actualizado]; }), d.vinculos, d.lotes.length,
+      d.guia.map(function (g) { return [g.id, g.actualizado]; }), d.ofertas.length]);
     var cambios = ultimaHuella && huella !== ultimaHuella ? 1 : 0;
     ultimaHuella = huella;
-    return { registros: registros, ingredientes: partes[1], vinculos: partes[2], lotes: partes[3], guia: partes[4], ofertas: partes[5], higiene: partes[6], ajustes: { email: (sesion() || {}).email || '', rol: rol || '' }, cambios: cambios, pendientes: 0, aviso: '' };
+    return { registros: registros, ingredientes: d.ingredientes, vinculos: d.vinculos, lotes: d.lotes, guia: d.guia, ofertas: d.ofertas, higiene: d.higiene,
+      ajustes: { email: (sesion() || {}).email || '', rol: d.rol || '' }, cambios: cambios, pendientes: 0, aviso: r.aviso,
+      sinConexion: sinRed, fechaDatos: r.fecha };
   }
 
   function limpiar(e) {
@@ -198,20 +267,35 @@
 
   var JSON_DEVUELVE = { 'Content-Type': 'application/json', Prefer: 'return=representation' };
 
-  async function guardar(entrada, base) {
-    var cuerpo = limpiar(entrada), filas, conflicto = false;
+  // Si la ficha cambió en otro aparato desde que se abrió, no se pisa: el servidor solo guarda si «actualizado» sigue igual.
+  async function guardar(entrada, base, encima) {
+    var cuerpo = limpiar(entrada), filas;
     if (entrada.id) {
       var ruta = '/rest/v1/recetas?id=eq.' + encodeURIComponent(entrada.id);
-      var actual = await api(ruta + '&select=actualizado');
-      if (!actual.length) throw error('Esa ficha ya no existe.');
-      conflicto = !!base && actual[0].actualizado !== base;
-      filas = await api(ruta, { method: 'PATCH', headers: JSON_DEVUELVE, body: JSON.stringify(cuerpo) });
+      var condicion = base && !encima ? '&actualizado=eq.' + encodeURIComponent(base) : '';
+      filas = await api(ruta + condicion, { method: 'PATCH', headers: JSON_DEVUELVE, body: JSON.stringify(cuerpo) });
+      if (!filas || !filas.length) {
+        var actual = await api(ruta + '&select=actualizado');
+        if (!actual.length) throw error('Esa ficha ya no existe.');
+        if (condicion) throw error('Esta ficha se cambió en otro aparato mientras la editaba.', 'conflicto');
+      }
     } else {
       filas = await api('/rest/v1/recetas', { method: 'POST', headers: JSON_DEVUELVE, body: JSON.stringify(cuerpo) });
     }
     if (!filas || !filas.length) throw error('No se ha guardado: su cuenta no tiene permiso.');
     rutas[filas[0].id] = filas[0].foto;
-    return { registro: filas[0], conflicto: conflicto, aviso: '' };
+    return { registro: filas[0], conflicto: false, aviso: '' };
+  }
+
+  // Versiones anteriores de una ficha (las guarda la base sola en cada cambio; solo las ve el dueño).
+  function historial(id) {
+    return api('/rest/v1/historial?select=id,momento:fecha,ficha&receta_id=eq.' + encodeURIComponent(id) + '&order=id.desc&limit=30');
+  }
+  async function recuperar(id, version, base) {
+    var f = version.ficha || {}, d = {};
+    CAMPOS.concat(['rinde', 'rinde_unidad', 'origen', 'autor', 'enlace', 'trabajo_min', 'espera_min', 'equipo', 'secreta']).forEach(function (c) { d[c] = f[c]; });
+    d.id = id;
+    return guardar(d, base, false);
   }
 
   async function subirFoto(id, dataUrl) {
@@ -252,8 +336,13 @@
   async function foto(id) {
     if (!rutas[id]) return '';
     if (rutas[id].indexOf('cifrada:') === 0) return global.URL.createObjectURL(await cifrada(rutas[id]));
-    var r = await global.fetch(URL_BASE + '/storage/v1/object/authenticated/fotos/' + rutas[id],
-      { headers: { apikey: CLAVE, Authorization: 'Bearer ' + await token() } });
+    var url = URL_BASE + '/storage/v1/object/authenticated/fotos/' + rutas[id], r;
+    try { r = await global.fetch(url, { headers: { apikey: CLAVE, Authorization: 'Bearer ' + await token() } }); }
+    catch (e) {
+      // Sin conexión y con la sesión por renovar: la foto guardada en el aparato vale igual.
+      r = global.caches ? await global.caches.match(url) : null;
+      if (!r) throw e;
+    }
     if (!r.ok) throw error('No se pudo cargar la foto.');
     return global.URL.createObjectURL(await r.blob());
   }
@@ -343,9 +432,58 @@
     arrancar: estado,
     sincronizar: estado,
     guardar: guardar,
+    historial: historial,
+    recuperar: recuperar,
     subirFoto: subirFoto,
     foto: foto,
     adjunto: function (ref) { return cifrada(ref, 'application/pdf'); },
+    // Copia completa: todo lo de la base más las fotos y documentos en un .zip. avance(texto) va contando.
+    exportarCompleto: async function (avance) {
+      var enc = new global.TextEncoder(), archivos = [], faltan = [];
+      function json(nombre, v) { archivos.push({ nombre: nombre, datos: enc.encode(JSON.stringify(v, null, 1)) }); }
+      avance('Fichas y tablas…');
+      var copia = { fecha: new Date().toISOString(), version: global.VERSION_WEB || '', recetas: await todas(),
+        ingredientes: await tabla('ingredientes', 'nombre.asc'), vinculos: await tabla('vinculos', 'clave.asc'), lotes: await tabla('lotes', 'id.asc'),
+        guia: await tabla('guia', 'nombre.asc'), ofertas: await tabla('ofertas', 'creado.asc'), higiene: await tabla('higiene', 'momento.asc') };
+      avance('Historial de cambios…');
+      copia.historial = await tabla('historial', 'id.asc');
+      json('copia.json', copia);
+      var conFoto = copia.recetas.filter(function (r) { return r.foto; });
+      for (var i = 0; i < conFoto.length; i++) {
+        var r = conFoto[i];
+        avance('Fotos ' + (i + 1) + ' de ' + conFoto.length + '…');
+        try {
+          var blob = r.foto.indexOf('cifrada:') === 0 ? await cifrada(r.foto) : await (async function () {
+            var x = await global.fetch(URL_BASE + '/storage/v1/object/authenticated/fotos/' + r.foto, { headers: { apikey: CLAVE, Authorization: 'Bearer ' + await token() } });
+            if (!x.ok) throw error('sin foto');
+            return x.blob();
+          })();
+          archivos.push({ nombre: 'fotos/' + r.id + '.jpg', datos: new Uint8Array(await blob.arrayBuffer()) });
+        } catch (e) { faltan.push('foto de «' + r.nombre + '»'); }
+      }
+      // PDF de presentación de cada ficha (van cifrados como las fotos).
+      var pdfs = [];
+      copia.recetas.forEach(function (r) {
+        String(r.datos || '').split('\n').forEach(function (l) { var m = /^Presentación: *(cifrada:\S+)$/.exec(l.trim()); if (m) pdfs.push({ r: r, ref: m[1] }); });
+      });
+      for (var k = 0; k < pdfs.length; k++) {
+        avance('PDF ' + (k + 1) + ' de ' + pdfs.length + '…');
+        try { archivos.push({ nombre: 'presentaciones/' + pdfs[k].r.id + '.pdf', datos: new Uint8Array(await (await cifrada(pdfs[k].ref, 'application/pdf')).arrayBuffer()) }); }
+        catch (e) { faltan.push('PDF de «' + pdfs[k].r.nombre + '»'); }
+      }
+      var docs = copia.ofertas.filter(function (o) { return o.archivo; });
+      for (var j = 0; j < docs.length; j++) {
+        avance('Documentos ' + (j + 1) + ' de ' + docs.length + '…');
+        try {
+          var d = await global.fetch(URL_BASE + '/storage/v1/object/authenticated/documentos/' + docs[j].archivo, { headers: { apikey: CLAVE, Authorization: 'Bearer ' + await token() } });
+          if (!d.ok) throw error('sin documento');
+          archivos.push({ nombre: 'documentos/' + docs[j].archivo, datos: new Uint8Array(await d.arrayBuffer()) });
+        } catch (e) { faltan.push('documento «' + (docs[j].nombre_archivo || docs[j].archivo) + '»'); }
+      }
+      json('resumen.json', { fecha: copia.fecha, fichas: copia.recetas.length, historial: copia.historial.length, insumos: copia.ingredientes.length,
+        guia: copia.guia.length, higiene: copia.higiene.length, fotos: conFoto.length - faltan.filter(function (f) { return /^foto/.test(f); }).length, faltan: faltan });
+      return { zip: global.copiaCompleta.zip(archivos), fecha: copia.fecha, fichas: copia.recetas.length, fotos: archivos.filter(function (a) { return /^fotos\//.test(a.nombre); }).length, faltan: faltan };
+    },
     exportar: async function () {
       return { fecha: new Date().toISOString(), recetas: await todas(), ingredientes: await tabla('ingredientes', 'nombre.asc'),
         vinculos: await tabla('vinculos', 'clave.asc'), lotes: await tabla('lotes', 'id.asc'),
@@ -379,6 +517,8 @@
     salir: async function () {
       var s = sesion();
       guardarSesion(null);
+      await borrarCopias();
+      if (global.caches) await global.caches.delete('recetario-fotos').catch(function () {});
       ultimaHuella = '';
       rutas = {};
       if (s) await autenticar('/logout?scope=local', {}, s.access_token).catch(function () {});
