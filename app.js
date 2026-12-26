@@ -962,21 +962,7 @@
   // Vuelta desde el enlace del correo: la sesión viene en la dirección, que se borra al momento.
   var vuelta = /^#(access_token|error)=/.test(window.location.hash) ? window.location.hash : '';
   var dueno = DUENO.exec(window.location.hash);
-  var instalada = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-  var paraInstalar = !!dueno && !instalada && /iPhone|iPad|iPod/.test(window.navigator.userAgent);
-  if (vuelta || (dueno && !paraInstalar)) window.history.replaceState(null, '', window.location.pathname + window.location.search);
-  if (paraInstalar) {
-    // El icono que se añada abrirá esta misma dirección, con el enlace: entra solo, sin correo.
-    var man = { name: 'Gobblin', short_name: 'Gobblin', lang: 'es', start_url: window.location.href, scope: new URL('./', window.location.href).href, display: 'standalone',
-      background_color: '#08111f', theme_color: '#08111f',
-      icons: [192, 512].map(function (n) { return { src: new URL('icono-' + n + '.png', window.location.href).href, sizes: n + 'x' + n, type: 'image/png' }; }) };
-    var enl = document.querySelector('link[rel="manifest"]');
-    if (enl) enl.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man));
-    var guia = el('div', { 'class': 'instalar', role: 'status' }, [
-      el('b', { texto: 'Para tenerla en el iPhone sin correo' }),
-      el('span', { texto: 'Pulse Compartir (el cuadrado con la flecha) y luego «Añadir a pantalla de inicio». No abra nada antes.' })]);
-    document.body.insertBefore(guia, document.body.firstChild);
-  }
+  if (vuelta || dueno) window.history.replaceState(null, '', window.location.pathname + window.location.search);
   if (dueno) servidor.entrarComoDueno(dueno[1]).then(arrancar, function (e) { acceso(false, e.message); });
   else if (vuelta) servidor.entrarConFragmento(vuelta).then(arrancar, function (e) { acceso(false, e.message); });
   else if (servidor.haySesion()) arrancar();
