@@ -1,7 +1,7 @@
 /* Compartir con enlace, PDF con marca de agua, vista de un enlace recibido, equipo y Notion. */
 (function (global) {
   'use strict';
-  var NOMBRE = 'Recetario';
+  var NOMBRE = 'Gobblin';
 
   global.compartir = function (h) {
     var el = h.el;

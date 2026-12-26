@@ -1,21 +1,21 @@
 {
- "name": "Recetario",
- "short_name": "Recetario",
+ "name": "Gobblin",
+ "short_name": "Gobblin",
  "lang": "es",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#0b1626",
- "theme_color": "#0b1626",
+ "background_color": "#08111f",
+ "theme_color": "#08111f",
  "icons": [
   {
-   "src": "icono-192.png?v=1222a",
+   "src": "icono-192.png?v=1227b",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any maskable"
   },
   {
-   "src": "icono-512.png?v=1222a",
+   "src": "icono-512.png?v=1227b",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any maskable"
