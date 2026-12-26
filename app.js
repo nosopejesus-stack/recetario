@@ -882,6 +882,13 @@
     var campos = conClave ? [correo, clave, nota, principal, crear, cambiar] : [correo, nota, principal, cambiar];
     var form = el('form', { 'class': 'acceso' }, campos);
     cambiar.addEventListener('click', function () { acceso(!conClave); });
+    // Pegar aquí el enlace personal del dueño también vale (útil en la app ya instalada en el iPhone).
+    correo.addEventListener('input', function () {
+      var m = /#dueno=([0-9a-f]{64})/.exec(correo.value);
+      if (!m) return;
+      correo.value = ''; listo(false); decir('Entrando…');
+      servidor.entrarComoDueno(m[1]).then(arrancar, mal);
+    });
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var quien = correo.value.trim();
@@ -955,7 +962,21 @@
   // Vuelta desde el enlace del correo: la sesión viene en la dirección, que se borra al momento.
   var vuelta = /^#(access_token|error)=/.test(window.location.hash) ? window.location.hash : '';
   var dueno = DUENO.exec(window.location.hash);
-  if (vuelta || dueno) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  var instalada = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  var paraInstalar = !!dueno && !instalada && /iPhone|iPad|iPod/.test(window.navigator.userAgent);
+  if (vuelta || (dueno && !paraInstalar)) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  if (paraInstalar) {
+    // El icono que se añada abrirá esta misma dirección, con el enlace: entra solo, sin correo.
+    var man = { name: 'Gobblin', short_name: 'Gobblin', lang: 'es', start_url: window.location.href, scope: new URL('./', window.location.href).href, display: 'standalone',
+      background_color: '#08111f', theme_color: '#08111f',
+      icons: [192, 512].map(function (n) { return { src: new URL('icono-' + n + '.png', window.location.href).href, sizes: n + 'x' + n, type: 'image/png' }; }) };
+    var enl = document.querySelector('link[rel="manifest"]');
+    if (enl) enl.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man));
+    var guia = el('div', { 'class': 'instalar', role: 'status' }, [
+      el('b', { texto: 'Para tenerla en el iPhone sin correo' }),
+      el('span', { texto: 'Pulse Compartir (el cuadrado con la flecha) y luego «Añadir a pantalla de inicio». No abra nada antes.' })]);
+    document.body.insertBefore(guia, document.body.firstChild);
+  }
   if (dueno) servidor.entrarComoDueno(dueno[1]).then(arrancar, function (e) { acceso(false, e.message); });
   else if (vuelta) servidor.entrarConFragmento(vuelta).then(arrancar, function (e) { acceso(false, e.message); });
   else if (servidor.haySesion()) arrancar();
