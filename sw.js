@@ -48,7 +48,7 @@ self.addEventListener('fetch', function (e) {
       var hecho = false;
       function con(r) { if (!hecho && r) { hecho = true; bien(r); } }
       var plazo = setTimeout(function () { caches.match(clave).then(con); }, 4000);
-      deLaRed(p, APP, clave).then(function (r) { clearTimeout(plazo); con(r); }, function () {
+      deLaRed(new Request(p.url, { cache: 'no-cache', credentials: 'same-origin' }), APP, clave).then(function (r) { clearTimeout(plazo); con(r); }, function () {
         clearTimeout(plazo);
         caches.match(clave).then(function (g) { con(g || new Response('Sin conexión y sin copia guardada de la app. Ábrala una vez con internet.', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })); });
       });

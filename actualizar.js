@@ -24,8 +24,9 @@
       var nueva = global.VERSION_WEB;
       if (!actual || !nueva || nueva === actual || !seguro()) return;
       try {
-        if (global.sessionStorage.getItem(LLAVE) === nueva) return;
-        global.sessionStorage.setItem(LLAVE, nueva);
+        var antes = String(global.sessionStorage.getItem(LLAVE) || '').split('|');
+        if (antes[0] === nueva && Date.now() - Number(antes[1] || 0) < 120000) return;
+        global.sessionStorage.setItem(LLAVE, nueva + '|' + Date.now());
       } catch (e) { return; }
       global.location.replace(global.location.pathname + '?v=' + encodeURIComponent(nueva));
     };

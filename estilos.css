@@ -1043,6 +1043,6 @@ header .btn.mini:not(.borde){color:#fff;background:var(--acento-g);box-shadow:va
 /* Gobblin (27/12/2026): la primera pestaña es el icono de la app, sin la palabra «Carta». */
 #abajo button:first-child span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #abajo button:first-child::before{display:none!important}
-#abajo .ico-carta{width:42px;height:42px;-webkit-mask:none;mask:none;background:url("icono-192.png?v=1227b") center/cover no-repeat!important;border-radius:11px;
+#abajo .ico-carta{width:42px;height:42px;-webkit-mask:none;mask:none;background:url("icono-192.png?v=1227c") center/cover no-repeat!important;border-radius:11px;
   box-shadow:0 0 0 1px rgba(255,255,255,.14);opacity:.7;transition:opacity .2s,box-shadow .2s}
 #abajo button[aria-current="true"] .ico-carta{opacity:1;box-shadow:0 0 0 2px var(--acento),var(--brillo)}

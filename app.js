@@ -764,6 +764,23 @@
     return el('div', { 'class': 'panel' }, [el('h3', { texto: 'Quién usa la app' }), lista]);
   }
 
+  // Versión instalada y botón para traer la última sin esperar.
+  function panelVersion() {
+    var s = document.querySelector('script[src*="app.js"]'), v = s ? (s.src.split('v=')[1] || '') : '';
+    return el('div', { 'class': 'panel' }, [
+      el('h3', { texto: 'Versión' }),
+      el('p', { texto: 'Tiene la versión ' + v + '.' }),
+      el('button', { 'class': 'btn mini', type: 'button', texto: 'Actualizar ahora', onclick: function (ev) {
+        ev.target.disabled = true; ev.target.textContent = 'Actualizando…';
+        var listo = function () { location.replace(location.pathname + '?v=' + Date.now()); };
+        var pasos = [];
+        if (window.caches) pasos.push(caches.delete('recetario-app'));
+        if (navigator.serviceWorker) pasos.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+        Promise.all(pasos).then(listo, listo);
+      } })
+    ]);
+  }
+
   function pantallaAjustes() {
     var zona = el('div', { 'class': 'formulario' }, [
       el('h2', { texto: 'Ajustes' }),
@@ -774,6 +791,7 @@
           servidor.salir().then(function () { registros = []; fotos = {}; pidiendo = {}; acceso(); });
         } })
       ]),
+      panelVersion(),
       soyDueno() ? panelCopia() : null,
       soyDueno() ? gn.panelFotos(subirDeBloque) : null,
       soyDueno() ? comp.equipo() : null,
