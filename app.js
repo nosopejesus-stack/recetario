@@ -375,7 +375,7 @@
 
   // La carta abre con lo propio (y lo que aún no tiene colección); el resto, cada uno en su botón.
   function propio(r) { return !r.coleccion || r.coleccion === 'Propias'; }
-  function importada(r) { return /^Instagram/i.test(r.coleccion || ''); }
+  function importada(r) { return /^(Instagram|Ideas profesionales)/i.test(r.coleccion || ''); }
   function familia(r) {
     var m = /^(Aterciopelados|Fluidos|Clarificados)/.exec(r.resumen || '');
     return m ? m[1] : 'Otros';
