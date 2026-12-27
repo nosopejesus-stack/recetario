@@ -21,11 +21,11 @@
         }
         estado = JSON.parse(guardado) || {};
       } catch (e) { estado = {}; }
-      turno = estado.turno || {}; fav = estado.fav || {}; hechos = estado.hechos || {}; sacado = {}; recientes = estado.recientes || [];
+      turno = estado.turno || {}; fav = estado.fav || {}; hechos = estado.hechos || {}; sacado = estado.sacado || {}; recientes = estado.recientes || [];
     }
     var actual = '', copas = 1, marcados = {}, paso = 0, reloj = null, candado = null, aviso = null, tAviso = null;
 
-    function guardar() { if (!LLAVE) return; try { global.localStorage.setItem(LLAVE, JSON.stringify({ turno: turno, fav: fav, hechos: hechos, recientes: recientes })); } catch (e) { /* sin espacio */ } }
+    function guardar() { if (!LLAVE) return; try { global.localStorage.setItem(LLAVE, JSON.stringify({ turno: turno, fav: fav, hechos: hechos, sacado: sacado, recientes: recientes })); } catch (e) { /* sin espacio */ } }
     function vibra(p) { if (global.navigator.vibrate) global.navigator.vibrate(p || 15); }
     function lineas(t) { return String(t || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean); }
     function normal(t) { return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); }
@@ -86,7 +86,7 @@
       b.addEventListener('click', function () {
         turno[r.id] = (turno[r.id] || 0) + 5; guardar(); vibra(); pintar();
         deshacer('+5 ' + r.nombre + ' al turno', function () {
-          turno[r.id] -= 5; if (turno[r.id] <= 0) delete turno[r.id]; guardar(); pintar();
+          turno[r.id] = (turno[r.id] || 0) - 5; if (turno[r.id] <= 0) delete turno[r.id]; guardar(); pintar();
         });
       });
       return b;
@@ -120,7 +120,15 @@
       function pintar() {
         zona.textContent = '';
         var ids = Object.keys(turno).filter(buscar), s = suma();
-        var listos = s.filter(function (i) { return sacado[i.nombre + i.u]; }).length;
+        // Una marca vale mientras cubra la cantidad: si suben las copas, vuelve a estar por sacar.
+        function clave(i) { return normal(i.nombre) + '|' + i.u; }
+        function listo(i) { return sacado[clave(i)] >= i.v - 0.001; }
+        // Lo que ya no lleva ningún cóctel del turno pierde su marca (solo si están todas las fichas cargadas).
+        if (ids.length === Object.keys(turno).length) {
+          var hay = s.map(clave), sobran = Object.keys(sacado).filter(function (k) { return hay.indexOf(k) < 0; });
+          if (sobran.length) { sobran.forEach(function (k) { delete sacado[k]; }); guardar(); }
+        }
+        var listos = s.filter(listo).length;
         zona.appendChild(el('div', { 'class': 'portadilla' }, [el('span', { 'class': 'serie', texto: 'Antes de abrir' }), el('h1', { texto: 'Mi turno' }),
           el('p', { texto: ids.length ? total() + ' copas · ' + listos + ' de ' + s.length + ' sacados' : 'Sume cócteles con el + de la carta.' })]));
         zona.appendChild(el('div', { 'class': 'rayas' }));
@@ -134,9 +142,12 @@
         });
         hoja.appendChild(el('h2', { texto: 'Qué sacar' }));
         s.forEach(function (i) {
-          var k = i.nombre + i.u;
-          hoja.appendChild(casilla(i.nombre, es(i.v) + (i.u ? ' ' + i.u : ''), !!sacado[k], function () { sacado[k] = !sacado[k]; vibra(); pintar(); }));
+          hoja.appendChild(casilla(i.nombre, es(i.v) + (i.u ? ' ' + i.u : ''), listo(i), function () { if (listo(i)) delete sacado[clave(i)]; else sacado[clave(i)] = i.v; guardar(); vibra(); pintar(); }));
         });
+        hoja.appendChild(el('button', { type: 'button', 'class': 'btn borde', texto: 'Vaciar el turno', onclick: function () {
+          if (!global.confirm('¿Vaciar el turno? Se quitan los cócteles y las marcas.')) return;
+          turno = {}; sacado = {}; guardar(); vibra(); pintar(); barra(vista);
+        } }));
         hoja.appendChild(el('p', { 'class': 'ayuda', texto: 'En medidas con rango (3-4 ml) suma la cifra alta.' }));
         zona.appendChild(hoja);
       }
@@ -149,7 +160,10 @@
     }
 
     // ---------- Ficha de un cóctel ----------
-    function entrarEn(r) { if (actual !== r.id) { actual = r.id; copas = 1; marcados = {}; } }
+    // Se empieza de cero al abrir la ficha desde una lista y al terminar un montaje; un refresco de fondo no toca nada.
+    var repintar = null;
+    function deCero() { copas = 1; marcados = {}; }
+    function entrarEn(r) { if (actual !== r.id) { actual = r.id; deCero(); } }
     function receta(r) {
       entrarEn(r);
       var zona = el('div');
@@ -166,6 +180,7 @@
         });
       }
       pintar();
+      repintar = pintar;
       return zona;
     }
     function corazon(r) {
@@ -197,14 +212,15 @@
           capa.className = 'cocina fin';
           capa.appendChild(el('h1', { texto: '¡Listo!' }));
           capa.appendChild(el('p', { texto: copas + ' × ' + r.nombre }));
-          capa.appendChild(el('p', { texto: 'Alérgenos: ' + (String(r.alergenos || '').trim() || 'sin verificar') }));
+          capa.appendChild(el('p', { texto: 'Alérgenos: ' + h.alergenos(r) }));
           capa.appendChild(el('button', { type: 'button', 'class': 'grande', texto: 'Volver a la receta', onclick: cerrar }));
+          deCero(); if (repintar) repintar();
           return;
         }
         capa.className = 'cocina';
         capa.appendChild(el('div', { 'class': 'arriba serie' }, [el('button', { type: 'button', texto: '✕ Salir', onclick: cerrar }),
           el('span', { texto: r.nombre + ' · paso ' + (paso + 1) + ' de ' + pasos.length })]));
-        if (paso === 0) capa.appendChild(el('p', { 'class': 'alergia-paso', texto: 'Alérgenos: ' + (String(r.alergenos || '').trim() || 'sin verificar') }));
+        if (paso === 0) capa.appendChild(el('p', { 'class': 'alergia-paso', texto: 'Alérgenos: ' + h.alergenos(r) }));
         capa.appendChild(el('div', { 'class': 'prog' }, pasos.map(function (_, k) { return el('i', { 'class': k <= paso ? 'on' : '' }); })));
         capa.appendChild(el('p', { 'class': 'paso', texto: pasos[paso] }));
         var como = global.detalle.explica(pasos[paso], r);
@@ -266,7 +282,7 @@
     }
 
     return {
-      coctel: coctel, barra: barra, botonMas: botonMas, vacio: vacio, turno: pantallaTurno, receta: receta, corazon: corazon,
+      coctel: coctel, barra: barra, botonMas: botonMas, vacio: vacio, turno: pantallaTurno, receta: receta, abrir: function (r) { actual = r.id; deCero(); }, corazon: corazon,
       montar: montar, cerrar: cerrar, panelFotos: panelFotos, cuenta: cuenta, visto: visto, total: total,
       recientes: function () { return recientes.map(buscar).filter(Boolean); },
       favorito: function (r) { return !!fav[r.id]; }, hechos: function (r) { return hechos[r.id] || 0; }, partes: partes, cantidad: cantidad

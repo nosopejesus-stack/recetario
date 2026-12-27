@@ -173,7 +173,8 @@
     var propios = detectar(raiz.alergenos), heredados = {}, revisar = [];
     function nota(r) { if (/mirar/i.test(r.alergenos || '') && revisar.indexOf(r.nombre) < 0) revisar.push(r.nombre); }
     function bajar(receta, vistos) {
-      lineasDe(receta).forEach(function (linea) {
+      // También lo que solo va en la botella de prebatch.
+      lineasDe(receta).concat(lineasDe({ ingredientes: receta.botella })).forEach(function (linea) {
         var ref = resolver(linea.nombre, ctx);
         if (!ref) return;
         if (ref.insumo) {

@@ -45,6 +45,17 @@
       return bloque('Alérgenos heredados', hijos);
     }
 
+    /** Los declarados y, si una elaboración o un insumo trae otro que falta en la ficha, también ese. */
+    function textoAlergenos(r) {
+      var texto = String(r.alergenos || '').trim() || 'sin verificar', a;
+      try { a = C.alergenos(r.id, ctx()); } catch (e) { return texto; }
+      a.faltan.forEach(function (f) { texto += ' · ojo: ' + String(f.alergeno).toLowerCase() + ' (por ' + f.de + ')'; });
+      if (a.revisar.length) texto += ' · revisar etiqueta: ' + a.revisar.join(', ');
+      var d = h.datos();
+      if (!d.ingredientes.length && (d.vinculos || []).some(function (v) { return v.ingrediente_id; })) texto += ' · insumos sin cargar: compruebe la etiqueta';
+      return texto;
+    }
+
     // ---------- Enlazar nombres ----------
     function enlazador(nombre, c) {
       var datos = h.datos();
@@ -256,6 +267,6 @@
       app.appendChild(form);
     }
 
-    return { alergenos: alergenos, escalado: escalado, lote750: lote750, balance: balanceBloque, lotes: lotes, listaInsumos: listaInsumos, editarInsumo: editarInsumo };
+    return { alergenos: alergenos, textoAlergenos: textoAlergenos, escalado: escalado, lote750: lote750, balance: balanceBloque, lotes: lotes, listaInsumos: listaInsumos, editarInsumo: editarInsumo };
   };
 })(window);

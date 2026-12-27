@@ -622,22 +622,33 @@
     function servicio(r) {
       cerrarServicio();
       function lineas(t) { return String(t || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean); }
+      // Se recuerda cómo trabaja: con jigger o con la botella de prebatch.
       var conBotella = false, cuerpo = el('div', { 'class': 'servicio-cuerpo' });
+      try { conBotella = !!r.botella && !!r.pasos_botella && global.localStorage.getItem('gobblin.prebatch') === '1'; } catch (e) { /* sin almacén: jigger */ }
       function pintar() {
         cuerpo.textContent = '';
+        cambio.textContent = conBotella ? 'Ver con jigger' : 'Ver con prebatch';
         var ing = lineas(conBotella ? r.botella : r.ingredientes), pas = lineas(conBotella ? r.pasos_botella : r.pasos);
         cuerpo.appendChild(el('h1', { texto: r.nombre }));
         cuerpo.appendChild(el('p', { 'class': 'servicio-dato', texto: [r.vaso, r.hielo, r.garnish].filter(Boolean).join(' · ') }));
-        ing.forEach(function (l) { cuerpo.appendChild(el('div', { 'class': 'servicio-linea', texto: l })); });
+        // Con prebatch manda el montaje de la copa; lo de la botella entera va aparte, al final.
+        if (!conBotella) ing.forEach(function (l) { cuerpo.appendChild(el('div', { 'class': 'servicio-linea', texto: l })); });
+        else cuerpo.appendChild(el('p', { 'class': 'servicio-modo', texto: 'Una copa, con la botella ya hecha' }));
         pas.forEach(function (l, i) {
           cuerpo.appendChild(el('button', { 'class': 'servicio-paso', type: 'button', texto: (i + 1) + '. ' + l, onclick: function (ev) { ev.currentTarget.classList.toggle('hecho'); } }));
         });
-        var alg = String(r.alergenos || '').trim();
-        cuerpo.appendChild(el('p', { 'class': 'servicio-dato' + (alg ? '' : ' sin-dato'), texto: 'Alérgenos: ' + (alg || 'sin verificar') }));
+        var alg = String(r.alergenos || '').trim(), texto = h.alergenos(r);
+        cuerpo.appendChild(el('p', { 'class': 'servicio-dato alergenos' + (alg && texto === alg ? '' : ' sin-dato'), texto: 'Alérgenos: ' + texto }));
+        if (conBotella) cuerpo.appendChild(el('details', { 'class': 'servicio-botella' }, [el('summary', { texto: 'Para rellenar la botella entera' })].concat(
+          ing.map(function (l) { return el('div', { 'class': 'servicio-linea', texto: l }); }))));
       }
+      var cambio = boton('', function () {
+        conBotella = !conBotella; pintar();
+        try { global.localStorage.setItem('gobblin.prebatch', conBotella ? '1' : '0'); } catch (e) { /* no se recuerda */ }
+      }, 'btn borde');
       var barra = el('div', { 'class': 'servicio-barra' }, [
         boton('Cerrar', cerrarServicio, 'btn claro'),
-        r.botella ? boton('Jigger / Prebatch', function () { conBotella = !conBotella; pintar(); }, 'btn borde') : null
+        r.botella && r.pasos_botella ? cambio : null
       ]);
       pintar();
       document.body.appendChild(el('div', { 'class': 'servicio', role: 'dialog', 'aria-label': 'Modo servicio' }, [cuerpo, barra]));

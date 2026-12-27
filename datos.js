@@ -330,14 +330,22 @@
     }
     return cargas[nombre];
   }
-  async function cifrada(ruta, tipo) {
+  async function cifrada(ruta, tipo, archivo) {
     var m = /^cifrada:([0-9a-f]{32}):([A-Za-z0-9+/]{43}=)$/.exec(ruta);
     if (!m) throw error('No se pudo cargar la foto.');
-    await guion(m[1]);
-    var todo = bytes((global.FOTOS_CIFRADAS || {})[m[1]] || '');
+    var nombre = archivo || m[1];
+    await guion(nombre);
+    var todo = bytes((global.FOTOS_CIFRADAS || {})[nombre] || '');
     var llave = await global.crypto.subtle.importKey('raw', bytes(m[2]), 'AES-GCM', false, ['decrypt']);
     var claro = await global.crypto.subtle.decrypt({ name: 'AES-GCM', iv: todo.slice(0, 12) }, llave, todo.slice(12));
     return new global.Blob([claro], { type: tipo || 'image/jpeg' });
+  }
+
+  /** Vídeo de la ficha: el archivo se llama como su foto con una «v» detrás y se abre con la misma clave. */
+  async function video(id) {
+    var m = /^cifrada:([0-9a-f]{32}):(.+)$/.exec(rutas[id] || '');
+    if (!m) throw error('Sin vídeo.');
+    return global.URL.createObjectURL(await cifrada(rutas[id], 'video/mp4', m[1] + 'v'));
   }
 
   async function foto(id) {
@@ -443,6 +451,7 @@
     recuperar: recuperar,
     subirFoto: subirFoto,
     foto: foto,
+    video: video,
     adjunto: function (ref) { return cifrada(ref, 'application/pdf'); },
     // Copia completa: todo lo de la base más las fotos y documentos en un .zip. avance(texto) va contando.
     exportarCompleto: async function (avance) {

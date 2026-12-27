@@ -96,6 +96,8 @@
     if (sucio && !window.confirm('Hay cambios sin guardar. ¿Salir sin guardar?')) return;
     sucio = false;
     if (nueva.p !== vista.p && nueva.p !== 'ficha' && vista.p !== 'ficha') texto = '';
+    // Desde cualquier enlace (guía, taller…), otra ficha se abre con copas y casillas a cero.
+    if (nueva.p === 'ficha' && !sinHistoria && nueva.id !== vista.id) gn.abrir(nueva);
     vista = nueva;
     if (!sinHistoria) window.history.pushState(nueva, '');
     pintar();
@@ -162,7 +164,7 @@
   // Lista compacta (número, nombre, técnica y vaso) en vez de fotos: se lee de un vistazo y se abre de un toque.
   function abrirFicha(r) {
     volverY = window.scrollY;
-    gn.visto(r);
+    gn.visto(r); gn.abrir(r);
     ir({ p: 'ficha', tipo: r.tipo, id: r.id, vuelta: vista });
   }
   function filaReceta(r, conNumero) {
@@ -174,30 +176,87 @@
         conNumero && numero ? el('span', { 'class': 'n', texto: ('0' + numero).slice(-2) }) : el('span', { 'class': 'n tipo', texto: { 'Cóctel': 'C', 'Propuesta': 'I', 'Producción': 'P', 'Método': 'M' }[r.tipo] || '' }),
         el('span', { 'class': 'que' }, [el('b', { texto: r.nombre }), el('small', { texto: [sub, r.estado === 'Vigente' ? '' : r.estado, falta ? 'alérgenos sin verificar' : ''].filter(Boolean).join(' · ') })])
       ]),
-      gn.coctel(r) ? gn.botonMas(r, vista) : null]);
+      gn.coctel(r) ? botonServicio(r) : null, gn.coctel(r) ? gn.botonMas(r, vista) : null]);
   }
   function filas(lista_, conNumero) { return el('div', { 'class': 'filas' }, lista_.map(function (r) { return filaReceta(r, conNumero); })); }
   function carta() {
     var propias = registros.filter(function (r) { return r.tipo === 'Cóctel' && r.estado !== 'Archivada' && propio(r); }).sort(porNombre);
+    var deCarta = propias.filter(numeroCarta), mias = propias.filter(function (r) { return !numeroCarta(r); }).sort(function (a, b) { return conVideo(b) - conVideo(a); });
     var zona = el('div');
     var entrada = el('input', { type: 'search', placeholder: 'Buscar en la carta…', 'aria-label': 'Buscar en la carta', value: texto, enterkeyhint: 'search' });
+    var pestanas = el('div', { 'class': 'solapas', role: 'group', 'aria-label': 'Qué se ve' }, [['', 'Todas'], ['Carta', 'Carta'], ['Propias', 'Propias']].map(function (p) {
+      return el('button', { type: 'button', 'data-p': p[0], texto: p[1], onclick: function () { solapa = p[0]; pintarLista(); } });
+    }));
+    function galeria(titulo_, lista_) {
+      if (!lista_.length) return null;
+      return el('section', { 'class': 'tira' }, [el('h2', { texto: titulo_ }), el('div', { 'class': 'galeria' }, lista_.map(function (r) {
+        var lamina = el('span', { 'class': 'lamina' });
+        pintarFoto(lamina, r);
+        return el('div', { 'class': 'pieza' }, [
+          el('button', { type: 'button', 'class': 'abre', onclick: function () { abrirFicha(r); } }, [lamina, el('b', { texto: r.nombre }), el('small', { texto: r.tecnica || '' })]),
+          gn.botonMas(r, vista), botonServicio(r)]);
+      }))]);
+    }
     function pintarLista() {
       var q = normal(texto.trim());
-      var vis = propias.filter(function (r) { return !q || normal([r.nombre, r.ingredientes, r.tecnica, r.vaso, r.garnish].join(' ')).indexOf(q) >= 0; });
       zona.textContent = '';
-      if (!vis.length) zona.appendChild(gn.vacio(q ? 'No está en la carta' : 'La carta está vacía', q ? 'Pruebe en Buscar: mira en todo el libro.' : 'Añada cócteles desde Biblioteca.'));
-      else zona.appendChild(filas(vis, true));
+      [].forEach.call(pestanas.children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-p') === solapa)); });
+      if (q) {
+        var vis = hallar(propias, q);
+        zona.appendChild(vis.length ? filas(vis, true) : gn.vacio('No está en la carta', 'Pruebe en Buscar: mira en todo el libro.'));
+        return;
+      }
+      if (!propias.length) { zona.appendChild(gn.vacio('La carta está vacía', 'Añada cócteles desde Biblioteca.')); return; }
+      if (solapa !== 'Carta') { var m = mosaico(propias); if (m) zona.appendChild(m); }
+      var piezas = [];
+      if (solapa !== 'Carta') piezas.push(galeria('Propias', mias));
+      if (solapa !== 'Propias') [['Aterciopelados', 'Aterciopelados y satinados'], ['Fluidos', 'Fluidos y vibrantes'], ['Clarificados', 'Clarificados y translúcidos'], ['Otros', 'Otros']].forEach(function (f) {
+        piezas.push(galeria(f[1], deCarta.filter(function (r) { return familia(r) === f[0]; })));
+      });
+      piezas.forEach(function (p) { if (p) zona.appendChild(p); });
     }
     entrada.addEventListener('input', function () { texto = entrada.value; pintarLista(); });
     var nFav = registros.filter(gn.favorito).length, nRec = gn.recientes().length, nTurno = gn.total();
-    app.appendChild(el('section', { 'class': 'titular' }, [el('h1', { texto: 'Carta' }), el('p', { texto: propias.length + ' cócteles en carta' })]));
+    app.appendChild(pestanas);
     app.appendChild(el('div', { 'class': 'buscar' }, [entrada]));
     app.appendChild(el('div', { 'class': 'atajos' }, [
       el('button', { type: 'button', onclick: function () { ir({ p: 'turno', tipo: 'Cóctel' }); } }, [el('b', { texto: String(nTurno) }), el('span', { texto: 'Turno' })]),
       el('button', { type: 'button', onclick: function () { ir({ p: 'favoritos', tipo: 'Cóctel' }); } }, [el('b', { texto: String(nFav) }), el('span', { texto: 'Favoritos' })]),
       el('button', { type: 'button', onclick: function () { ir({ p: 'recientes', tipo: 'Cóctel' }); } }, [el('b', { texto: String(nRec) }), el('span', { texto: 'Recientes' })])]));
-    app.appendChild(el('main', { 'class': 'servicio-lista' }, [zona]));
+    app.appendChild(el('main', { 'class': 'servicio-lista carta' }, [zona]));
     pintarLista();
+  }
+  var solapa = '';
+  // El modo servicio a un toque desde la carta y las listas, sin pasar por la ficha.
+  function botonServicio(r) {
+    return el('button', { type: 'button', 'class': 'rapido', 'aria-label': 'Modo servicio de ' + r.nombre, onclick: function () { apuntar('ficha', r.nombre); gn.visto(r); tal.servicio(r); } }, [el('i', { 'class': 'ico', 'aria-hidden': 'true' })]);
+  }
+  /** Portada: el cóctel que tiene vídeo, en grande, y cuatro fotos al lado. */
+  function mosaico(lista_) {
+    var estrella = lista_.filter(conVideo)[0];
+    if (!estrella) return null;
+    var otras = lista_.filter(function (r) { return r !== estrella && r.foto; });
+    var salto = Math.max(1, Math.floor(otras.length / 4)), cuatro = [0, 1, 2, 3].map(function (i) { return otras[i * salto]; }).filter(Boolean);
+    return el('div', { 'class': 'mosaico' }, [estrella].concat(cuatro).map(function (r) {
+      var lamina = el('span', { 'class': 'lamina' });
+      pintarFoto(lamina, r);
+      if (r === estrella) pintarVideo(lamina, r);
+      return el('button', { type: 'button', 'aria-label': 'Abrir ' + r.nombre, onclick: function () { abrirFicha(r); } }, [lamina]);
+    }));
+  }
+  // Vídeos: van cifrados como las fotos, con la misma clave de la ficha. Con «reducir movimiento» queda la foto.
+  function conVideo(r) { var m = /^cifrada:([0-9a-f]{32}):/.exec(r.foto || ''); return !!m && ['3f3efd56e1abb8db85a04b02160ce6b2'].indexOf(m[1]) >= 0; }
+  var videos = {};
+  function pintarVideo(nodo, r) {
+    if (!conVideo(r) || window.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    if (!videos[r.foto]) videos[r.foto] = llamar('video', r.id);
+    videos[r.foto].then(function (url) {
+      var v = el('video', { src: url, muted: '', loop: '', playsinline: '', autoplay: '', 'aria-hidden': 'true' });
+      v.muted = true;
+      nodo.insertBefore(v, nodo.firstChild);
+      nodo.classList.add('con-video');
+      var p = v.play(); if (p) p.catch(function () { /* ahorro de batería: queda el primer fotograma */ });
+    }, function () { delete videos[r.foto]; });
   }
   function pantallaBuscar() {
     var zona = el('div');
@@ -210,14 +269,10 @@
         zona.appendChild(rec.length ? el('div', {}, [el('h2', { 'class': 'grupo', texto: 'Abiertas hace poco' }), filas(rec, false)]) : gn.vacio('Busque en todo el libro', 'Por nombre, ingrediente, botella, técnica o garnish.'));
         return;
       }
-      var pesos = registros.map(function (r) {
-        var n = normal(r.nombre);
-        var w = n.indexOf(q) === 0 ? 3 : n.indexOf(q) >= 0 ? 2 : normal(CAMPOS_BUSQUEDA.map(function (c) { return r[c] || ''; }).join(' ')).indexOf(q) >= 0 ? 1 : 0;
-        return { r: r, w: w - (r.estado === 'Archivada' ? 0.5 : 0) };
-      }).filter(function (x) { return x.w > 0; }).sort(function (a, b) { return b.w - a.w || porNombre(a.r, b.r); });
+      var pesos = hallar(registros, q);
       if (!pesos.length) { zona.appendChild(gn.vacio('No lo encuentro', 'Pruebe con una botella o una técnica.')); return; }
       SECCIONES.forEach(function (s) {
-        var de = pesos.filter(function (x) { return x.r.tipo === s[0]; }).map(function (x) { return x.r; });
+        var de = pesos.filter(function (x) { return x.tipo === s[0]; });
         if (de.length) zona.appendChild(el('div', {}, [el('h2', { 'class': 'grupo', texto: s[1] + ' · ' + de.length }), filas(de, false)]));
       });
     }
@@ -267,6 +322,57 @@
 
   function normal(t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 
+  // ---------- Buscador: palabras en cualquier orden, número de carta y pequeñas erratas ----------
+  /** Distancia de edición (con letras cambiadas de sitio), cortando en cuanto pasa del tope. */
+  function errata(a, b, tope) {
+    if (Math.abs(a.length - b.length) > tope) return tope + 1;
+    var antes2 = [], antes = [], i, j;
+    for (j = 0; j <= b.length; j++) antes[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var fila = [i], minimo = i;
+      for (j = 1; j <= b.length; j++) {
+        var v = Math.min(antes[j] + 1, fila[j - 1] + 1, antes[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, antes2[j - 2] + 1);
+        fila[j] = v; if (v < minimo) minimo = v;
+      }
+      if (minimo > tope) return tope + 1;
+      antes2 = antes; antes = fila;
+    }
+    return antes[b.length];
+  }
+  function palabras(t) { return t.split(/[^a-z0-9]+/).filter(Boolean); }
+  /** 0 si no casa; cuanto más alto, mejor. Las erratas solo cuentan si la palabra tal cual no está. */
+  function puntua(r, q) {
+    q = q.trim().replace(/\s+/g, ' ');
+    if (!q) return 1;
+    var nombre = normal(r.nombre || ''), num = numeroCarta(r);
+    if (/^\d{1,3}$/.test(q) && num && Number(num) === Number(q) && propio(r)) return 10;
+    if (nombre === q) return 9;
+    if (nombre.indexOf(q) === 0) return 8;
+    if (nombre.indexOf(q) >= 0) return 7;
+    var todo = normal(CAMPOS_BUSQUEDA.concat(['vaso']).map(function (c) { return r[c] || ''; }).join(' '));
+    if (todo.indexOf(q) >= 0) return 5;
+    var ps = palabras(q);
+    if (!ps.length) return 0;
+    if (ps.every(function (p) { return nombre.indexOf(p) >= 0; })) return 6;
+    if (ps.every(function (p) { return todo.indexOf(p) >= 0; })) return 4;
+    function parecida(p, lista) {
+      if (p.length < 4 || /\d/.test(p)) return false;
+      var tope = p.length < 8 ? 1 : 2;
+      return lista.some(function (w) { return w.length > 3 && (errata(p, w, tope) <= tope || (w.length > p.length && errata(p, w.slice(0, p.length), 1) <= 1)); });
+    }
+    var enNombre = palabras(nombre), enTodo = null;
+    if (ps.every(function (p) { return nombre.indexOf(p) >= 0 || parecida(p, enNombre); })) return 3;
+    if (ps.every(function (p) { if (todo.indexOf(p) >= 0) return true; enTodo = enTodo || palabras(todo); return parecida(p, enTodo); })) return 2;
+    return 0;
+  }
+  /** Las que casan, de mejor a peor. Si alguna casa tal cual, las que solo se parecen no salen. */
+  function hallar(lista_, q) {
+    var x = lista_.map(function (r) { return { r: r, w: puntua(r, q) }; }).filter(function (y) { return y.w > 0; });
+    if (x.some(function (y) { return y.w >= 4; })) x = x.filter(function (y) { return y.w >= 4; });
+    return x.sort(function (a, b) { return (a.r.estado === 'Archivada') - (b.r.estado === 'Archivada') || b.w - a.w || porNombre(a.r, b.r); }).map(function (y) { return y.r; });
+  }
+
   // La carta abre con lo propio (y lo que aún no tiene colección); el resto, cada uno en su botón.
   function propio(r) { return !r.coleccion || r.coleccion === 'Propias'; }
   function importada(r) { return /^Instagram/i.test(r.coleccion || ''); }
@@ -280,10 +386,7 @@
   function contenido(zona, seccion) {
     zona.textContent = '';
     var q = normal(texto.trim());
-    var base = registros.filter(function (r) {
-      if (q) return normal(CAMPOS_BUSQUEDA.map(function (c) { return r[c] || ''; }).join(' ')).indexOf(q) >= 0;
-      return r.tipo === seccion[0];
-    });
+    var base = q ? hallar(registros, q) : registros.filter(function (r) { return r.tipo === seccion[0]; });
     var vivas = base.filter(function (r) { return q || r.estado !== 'Archivada'; });
     var porFamilia = !q && seccion[0] === 'Cóctel' && vivas.some(propio);
     var ideas = !q && seccion[0] === 'Propuesta' && vivas.some(importada) && vivas.some(function (r) { return !importada(r); });
@@ -309,7 +412,8 @@
       if (porFamilia) return propio(r) && (!filtro || familia(r) === filtro.slice(2));
       if (ideas) return !importada(r);
       return true;
-    }).sort(porNombre);
+    });
+    if (!q) visibles.sort(porNombre);
 
     if (q) zona.appendChild(el('p', { 'class': 'sub', texto: visibles.length + ' en todo el libro' }));
     zona.appendChild(el('div', { 'class': 'pildoras' }, opciones.map(function (o) {
@@ -449,7 +553,7 @@
       window.scrollTo(0, y);
     } });
     var cab = el('section', { 'class': 'cabecera' }, [volver, gn.corazon(r)]);
-    pintarFoto(cab, r);
+    pintarFoto(cab, r); pintarVideo(cab, r);
     app.appendChild(cab);
     var veces = gn.hechos(r);
     var numero = r.tipo === 'Cóctel' && propio(r) && numeroCarta(r);
@@ -824,6 +928,7 @@
     el: el, avisar: avisar, fallo: fallo, ir: ir, llamar: llamar, recargar: recargar, recargarSinPintar: recargarSinPintar,
     datos: function () { return { recetas: registros, ingredientes: extra.ingredientes, vinculos: extra.vinculos, lotes: extra.lotes, guia: extra.guia, ofertas: extra.ofertas, higiene: extra.higiene }; }
   };
+  herramientas.alergenos = function (r) { return lab.textoAlergenos(r); };
   herramientas.dueno = soyDueno;
   herramientas.seccion = function () { return ultimaSeccion; };
   lab = window.laboratorio(herramientas);
